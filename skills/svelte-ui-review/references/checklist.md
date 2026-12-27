@@ -1,0 +1,58 @@
+# What to look for on the page
+
+Go through these for each page in scope, at 375px and at 1440px, in light and in dark. Each question has a finding behind it when the answer is no.
+
+## Hierarchy
+
+- Within three seconds, is it clear what this page is and what to do on it?
+- Is exactly one element the most important: one primary button, one main heading?
+- Are there at most three levels of text (heading, body, secondary), each clearly different in size or weight?
+- Does anything shout that should not: a coloured heading, a filled secondary button, an icon in the primary colour?
+
+## Rhythm and alignment
+
+- Are related things closer to each other than to the rest? Is the gap inside a group smaller than the gap around it?
+- Do the left edges line up? Count the distinct left edges on the page: more than three or four means things are placed by eye.
+- Is the text start-aligned, with lines of body text no longer than about 75 characters?
+- Does the content have a maximum width on a wide screen, or does it stretch from edge to edge?
+- Are the controls in a row the same height, and are their labels on the same baseline?
+
+## Colour and depth
+
+- Is colour used for meaning (an action, a state) and not for decoration?
+- In dark mode: is every surface dark, is the text readable, did any image, icon or shadow stay as it was in light?
+- Does body text have a contrast of at least 4.5 to 1 against its background, and large text 3 to 1? Check the muted and subtle text first.
+- Do shadows appear only on things that float? Is there one kind of corner per kind of thing?
+
+## States
+
+- Do buttons, links, rows and fields respond to hover and to a press?
+- Does a disabled control look disabled, and say why where that is not obvious?
+- What does the page show while its data loads? With no data? When the request fails? Trigger each one if you can.
+- Does a form say which field is wrong, next to the field, in words?
+- After an action, does something confirm it happened?
+
+## Words
+
+- Does every button say what it does, with a verb?
+- Is the text in sentence case, without filler ("Welcome to", "Please note that")?
+- Do numbers, dates and money follow one format across the page?
+
+## Small screens
+
+- At 375px, does anything scroll sideways, overlap or get cut off?
+- Are touch targets at least 44px tall and not packed against each other?
+- Does a wide table have a plan: a scroll area of its own, fewer columns, or a list?
+
+## Keyboard and assistive technology
+
+- With Tab alone, can you reach every control, in an order that follows the page?
+- Is the focused control always visible?
+- Does Escape close what is open, and does focus go back to what opened it?
+- Does every field have a label, every image an `alt`, every icon-only button a name (`aria-label`)?
+- Are headings in order (one `h1`, then `h2`, no skipped levels), and is the page inside `main`?
+
+## Motion
+
+- Does anything move that did not need to: content that animates in on load, hover effects that shift the layout?
+- Is every animation short (under about 400ms) and does it stop when the system asks for reduced motion?

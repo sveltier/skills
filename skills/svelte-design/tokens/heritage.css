@@ -1,0 +1,135 @@
+/*
+ * Heritage. Editorial and established. Ivory paper, Oxford navy and brass, ruled lines.
+ * Copy this file into the app (src/lib/styles/tokens.css), import it once in the root
+ * layout, and read every colour, size, space, radius and duration from these variables.
+ * Dark follows the system. To let people choose, set data-theme="light" or "dark" on <html>.
+ */
+:root {
+	color-scheme: light dark;
+
+	--color-background: oklch(0.965 0.014 85);
+	--color-surface: oklch(0.985 0.009 85);
+	--color-surface-raised: oklch(0.935 0.016 85);
+	--color-border: oklch(0.84 0.02 85);
+	--color-border-soft: oklch(0.90 0.016 85);
+	--color-border-strong: oklch(0.58 0.03 85);
+	--color-text: oklch(0.25 0.04 258);
+	--color-text-muted: oklch(0.42 0.035 258);
+	--color-text-subtle: oklch(0.50 0.03 258);
+	--color-primary: oklch(0.33 0.075 258);
+	--color-on-primary: oklch(0.97 0.012 85);
+	--color-success: oklch(0.47 0.10 155);
+	--color-on-success: oklch(0.985 0.005 155);
+	--color-warning: oklch(0.50 0.12 65);
+	--color-on-warning: oklch(0.985 0.005 65);
+	--color-error: oklch(0.49 0.15 25);
+	--color-on-error: oklch(0.985 0.005 25);
+	--color-info: oklch(0.45 0.09 245);
+	--color-on-info: oklch(0.985 0.005 245);
+
+	--font-display: 'Instrument Serif', 'Times New Roman', serif;
+	--font-ui: 'Instrument Sans Variable', system-ui, sans-serif;
+	--font-data: 'IBM Plex Mono', ui-monospace, monospace;
+	--weight-display: 400;
+	--tracking-display: -0.01em;
+	--tracking-label: 0.146em;
+	--transform-label: uppercase;
+	--transform-button: none;
+
+	/* Type: sizes are powers of the golden ratio (1.618). */
+	--text-xs: 0.7862rem;
+	--text-sm: 0.8867rem;
+	--text-md: 1rem;
+	--text-lg: 1.1278rem;
+	--text-xl: 1.272rem;
+	--text-title: 1.618rem;
+	--text-headline: clamp(1.8249rem, 1.6594rem + 0.7354vw, 2.3213rem);
+	--text-display: clamp(2.618rem, 2.0788rem + 2.397vw, 4.2361rem);
+	--leading-tight: 1.1278;
+	--leading-snug: 1.272;
+	--leading-normal: 1.618;
+
+	/* Space: the number is the size in px, on a Fibonacci scale. There is no 4 or 16. */
+	--space-2: 0.125rem;
+	--space-3: 0.1875rem;
+	--space-5: 0.3125rem;
+	--space-8: 0.5rem;
+	--space-13: 0.8125rem;
+	--space-21: 1.3125rem;
+	--space-34: 2.125rem;
+	--space-55: 3.4375rem;
+	--space-89: 5.5625rem;
+	--space-144: 9rem;
+
+	/* Height of buttons and fields. */
+	--control-sm: 2.0582rem;
+	--control-md: 2.618rem;
+	--control-lg: 3.3302rem;
+
+	--radius-sm: 2px;
+	--radius-md: 3px;
+	--radius-lg: 5px;
+	--radius-xl: 5px;
+	--radius-full: 999px;
+
+	--shadow: 0 1px 0 oklch(0.4 0.03 85 / 0.08), 0 21px 34px -21px oklch(0.3 0.04 258 / 0.3);
+
+	--duration-fast: 233ms;
+	--duration-normal: 377ms;
+	--duration-slow: 610ms;
+	--duration-slower: 987ms;
+	--ease: cubic-bezier(0.236, 0.854, 0.236, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--color-background: oklch(0.185 0.03 258);
+		--color-surface: oklch(0.225 0.034 258);
+		--color-surface-raised: oklch(0.265 0.038 258);
+		--color-border: oklch(0.36 0.035 258);
+		--color-border-soft: oklch(0.30 0.034 258);
+		--color-border-strong: oklch(0.58 0.035 258);
+		--color-text: oklch(0.95 0.015 85);
+		--color-text-muted: oklch(0.80 0.02 85);
+		--color-text-subtle: oklch(0.68 0.02 85);
+		--color-primary: oklch(0.80 0.10 82);
+		--color-on-primary: oklch(0.22 0.03 258);
+		--color-success: oklch(0.78 0.11 155);
+		--color-on-success: oklch(0.2 0.02 155);
+		--color-warning: oklch(0.82 0.11 75);
+		--color-on-warning: oklch(0.2 0.02 75);
+		--color-error: oklch(0.74 0.13 25);
+		--color-on-error: oklch(0.2 0.02 25);
+		--color-info: oklch(0.78 0.08 240);
+		--color-on-info: oklch(0.2 0.02 240);
+		--shadow: 0 1px 0 oklch(0 0 0 / 0.4), 0 21px 55px -34px oklch(0 0 0 / 0.8);
+	}
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--color-background: oklch(0.185 0.03 258);
+	--color-surface: oklch(0.225 0.034 258);
+	--color-surface-raised: oklch(0.265 0.038 258);
+	--color-border: oklch(0.36 0.035 258);
+	--color-border-soft: oklch(0.30 0.034 258);
+	--color-border-strong: oklch(0.58 0.035 258);
+	--color-text: oklch(0.95 0.015 85);
+	--color-text-muted: oklch(0.80 0.02 85);
+	--color-text-subtle: oklch(0.68 0.02 85);
+	--color-primary: oklch(0.80 0.10 82);
+	--color-on-primary: oklch(0.22 0.03 258);
+	--color-success: oklch(0.78 0.11 155);
+	--color-on-success: oklch(0.2 0.02 155);
+	--color-warning: oklch(0.82 0.11 75);
+	--color-on-warning: oklch(0.2 0.02 75);
+	--color-error: oklch(0.74 0.13 25);
+	--color-on-error: oklch(0.2 0.02 25);
+	--color-info: oklch(0.78 0.08 240);
+	--color-on-info: oklch(0.2 0.02 240);
+	--shadow: 0 1px 0 oklch(0 0 0 / 0.4), 0 21px 55px -34px oklch(0 0 0 / 0.8);
+}

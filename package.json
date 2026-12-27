@@ -1,0 +1,20 @@
+{
+	"name": "sveltier-skills",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Agent skills for designing, reviewing and animating Svelte 5 interfaces",
+	"license": "MIT",
+	"type": "module",
+	"packageManager": "pnpm@10.15.0",
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"test": "node --test \"tests/*.test.mjs\"",
+		"scan": "node skills/svelte-ui-review/scripts/scan.mjs",
+		"build:tokens": "node scripts/build-tokens.mjs"
+	},
+	"devDependencies": {
+		"svelte": "^5.57.2"
+	}
+}

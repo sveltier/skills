@@ -1,0 +1,135 @@
+/*
+ * Maison. Couture restraint. Noir and off-white, one Bordeaux accent, square corners.
+ * Copy this file into the app (src/lib/styles/tokens.css), import it once in the root
+ * layout, and read every colour, size, space, radius and duration from these variables.
+ * Dark follows the system. To let people choose, set data-theme="light" or "dark" on <html>.
+ */
+:root {
+	color-scheme: light dark;
+
+	--color-background: oklch(0.975 0.004 70);
+	--color-surface: oklch(0.995 0.002 70);
+	--color-surface-raised: oklch(0.95 0.005 70);
+	--color-border: oklch(0.86 0.005 70);
+	--color-border-soft: oklch(0.88 0.004 70);
+	--color-border-strong: oklch(0.55 0.005 70);
+	--color-text: oklch(0.17 0.003 70);
+	--color-text-muted: oklch(0.40 0.004 70);
+	--color-text-subtle: oklch(0.50 0.004 70);
+	--color-primary: oklch(0.40 0.13 18);
+	--color-on-primary: oklch(0.985 0.003 70);
+	--color-success: oklch(0.48 0.10 160);
+	--color-on-success: oklch(0.985 0.005 160);
+	--color-warning: oklch(0.52 0.12 70);
+	--color-on-warning: oklch(0.985 0.005 70);
+	--color-error: oklch(0.50 0.17 28);
+	--color-on-error: oklch(0.985 0.005 28);
+	--color-info: oklch(0.47 0.11 250);
+	--color-on-info: oklch(0.985 0.005 250);
+
+	--font-display: 'Cormorant Garamond Variable', Garamond, 'Times New Roman', serif;
+	--font-ui: 'Jost Variable', Futura, system-ui, sans-serif;
+	--font-data: 'DM Mono', ui-monospace, monospace;
+	--weight-display: 500;
+	--tracking-display: -0.005em;
+	--tracking-label: 0.236em;
+	--transform-label: uppercase;
+	--transform-button: uppercase;
+
+	/* Type: sizes are powers of the golden ratio (1.618). */
+	--text-xs: 0.7862rem;
+	--text-sm: 0.8867rem;
+	--text-md: 1rem;
+	--text-lg: 1.1278rem;
+	--text-xl: 1.272rem;
+	--text-title: 1.618rem;
+	--text-headline: clamp(1.8249rem, 1.6594rem + 0.7354vw, 2.3213rem);
+	--text-display: clamp(2.618rem, 2.0788rem + 2.397vw, 4.2361rem);
+	--leading-tight: 1.1278;
+	--leading-snug: 1.272;
+	--leading-normal: 1.618;
+
+	/* Space: the number is the size in px, on a Fibonacci scale. There is no 4 or 16. */
+	--space-2: 0.125rem;
+	--space-3: 0.1875rem;
+	--space-5: 0.3125rem;
+	--space-8: 0.5rem;
+	--space-13: 0.8125rem;
+	--space-21: 1.3125rem;
+	--space-34: 2.125rem;
+	--space-55: 3.4375rem;
+	--space-89: 5.5625rem;
+	--space-144: 9rem;
+
+	/* Height of buttons and fields. */
+	--control-sm: 2.0582rem;
+	--control-md: 2.618rem;
+	--control-lg: 3.3302rem;
+
+	--radius-sm: 0px;
+	--radius-md: 0px;
+	--radius-lg: 0px;
+	--radius-xl: 0px;
+	--radius-full: 0px;
+
+	--shadow: none;
+
+	--duration-fast: 233ms;
+	--duration-normal: 377ms;
+	--duration-slow: 610ms;
+	--duration-slower: 987ms;
+	--ease: cubic-bezier(0.382, 0.764, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--color-background: oklch(0.14 0.002 70);
+		--color-surface: oklch(0.18 0.003 70);
+		--color-surface-raised: oklch(0.22 0.004 70);
+		--color-border: oklch(0.30 0.004 70);
+		--color-border-soft: oklch(0.27 0.003 70);
+		--color-border-strong: oklch(0.56 0.005 70);
+		--color-text: oklch(0.96 0.004 70);
+		--color-text-muted: oklch(0.78 0.005 70);
+		--color-text-subtle: oklch(0.66 0.005 70);
+		--color-primary: oklch(0.74 0.12 15);
+		--color-on-primary: oklch(0.16 0.02 15);
+		--color-success: oklch(0.76 0.12 160);
+		--color-on-success: oklch(0.2 0.02 160);
+		--color-warning: oklch(0.80 0.12 75);
+		--color-on-warning: oklch(0.2 0.02 75);
+		--color-error: oklch(0.72 0.15 30);
+		--color-on-error: oklch(0.2 0.02 30);
+		--color-info: oklch(0.76 0.10 245);
+		--color-on-info: oklch(0.2 0.02 245);
+		--shadow: none;
+	}
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--color-background: oklch(0.14 0.002 70);
+	--color-surface: oklch(0.18 0.003 70);
+	--color-surface-raised: oklch(0.22 0.004 70);
+	--color-border: oklch(0.30 0.004 70);
+	--color-border-soft: oklch(0.27 0.003 70);
+	--color-border-strong: oklch(0.56 0.005 70);
+	--color-text: oklch(0.96 0.004 70);
+	--color-text-muted: oklch(0.78 0.005 70);
+	--color-text-subtle: oklch(0.66 0.005 70);
+	--color-primary: oklch(0.74 0.12 15);
+	--color-on-primary: oklch(0.16 0.02 15);
+	--color-success: oklch(0.76 0.12 160);
+	--color-on-success: oklch(0.2 0.02 160);
+	--color-warning: oklch(0.80 0.12 75);
+	--color-on-warning: oklch(0.2 0.02 75);
+	--color-error: oklch(0.72 0.15 30);
+	--color-on-error: oklch(0.2 0.02 30);
+	--color-info: oklch(0.76 0.10 245);
+	--color-on-info: oklch(0.2 0.02 245);
+	--shadow: none;
+}

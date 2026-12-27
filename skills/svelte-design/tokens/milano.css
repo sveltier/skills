@@ -1,0 +1,135 @@
+/*
+ * Milano. Warm and tactile. Cashmere cream, espresso brown and Siena terracotta.
+ * Copy this file into the app (src/lib/styles/tokens.css), import it once in the root
+ * layout, and read every colour, size, space, radius and duration from these variables.
+ * Dark follows the system. To let people choose, set data-theme="light" or "dark" on <html>.
+ */
+:root {
+	color-scheme: light dark;
+
+	--color-background: oklch(0.955 0.013 75);
+	--color-surface: oklch(0.985 0.008 75);
+	--color-surface-raised: oklch(0.93 0.016 75);
+	--color-border: oklch(0.86 0.018 70);
+	--color-border-soft: oklch(0.91 0.014 70);
+	--color-border-strong: oklch(0.58 0.025 60);
+	--color-text: oklch(0.25 0.03 50);
+	--color-text-muted: oklch(0.42 0.03 50);
+	--color-text-subtle: oklch(0.50 0.028 50);
+	--color-primary: oklch(0.50 0.13 42);
+	--color-on-primary: oklch(0.985 0.008 75);
+	--color-success: oklch(0.48 0.09 140);
+	--color-on-success: oklch(0.985 0.005 140);
+	--color-warning: oklch(0.52 0.12 75);
+	--color-on-warning: oklch(0.985 0.005 75);
+	--color-error: oklch(0.48 0.16 22);
+	--color-on-error: oklch(0.985 0.005 22);
+	--color-info: oklch(0.47 0.09 235);
+	--color-on-info: oklch(0.985 0.005 235);
+
+	--font-display: 'Bodoni Moda Variable', 'Bodoni 72', Didot, serif;
+	--font-ui: 'Titillium Web', system-ui, sans-serif;
+	--font-data: 'IBM Plex Mono', ui-monospace, monospace;
+	--weight-display: 500;
+	--tracking-display: -0.015em;
+	--tracking-label: 0.021em;
+	--transform-label: none;
+	--transform-button: none;
+
+	/* Type: sizes are powers of the golden ratio (1.618). */
+	--text-xs: 0.7862rem;
+	--text-sm: 0.8867rem;
+	--text-md: 1rem;
+	--text-lg: 1.1278rem;
+	--text-xl: 1.272rem;
+	--text-title: 1.618rem;
+	--text-headline: clamp(1.8249rem, 1.6594rem + 0.7354vw, 2.3213rem);
+	--text-display: clamp(2.618rem, 2.0788rem + 2.397vw, 4.2361rem);
+	--leading-tight: 1.1278;
+	--leading-snug: 1.272;
+	--leading-normal: 1.618;
+
+	/* Space: the number is the size in px, on a Fibonacci scale. There is no 4 or 16. */
+	--space-2: 0.125rem;
+	--space-3: 0.1875rem;
+	--space-5: 0.3125rem;
+	--space-8: 0.5rem;
+	--space-13: 0.8125rem;
+	--space-21: 1.3125rem;
+	--space-34: 2.125rem;
+	--space-55: 3.4375rem;
+	--space-89: 5.5625rem;
+	--space-144: 9rem;
+
+	/* Height of buttons and fields. */
+	--control-sm: 2.0582rem;
+	--control-md: 2.618rem;
+	--control-lg: 3.3302rem;
+
+	--radius-sm: 8px;
+	--radius-md: 999px;
+	--radius-lg: 13px;
+	--radius-xl: 21px;
+	--radius-full: 999px;
+
+	--shadow: 0 1px 2px oklch(0.35 0.04 50 / 0.08), 0 21px 34px -21px oklch(0.35 0.05 50 / 0.34);
+
+	--duration-fast: 144ms;
+	--duration-normal: 233ms;
+	--duration-slow: 377ms;
+	--duration-slower: 610ms;
+	--ease: cubic-bezier(0.382, 1.382, 0.618, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--color-background: oklch(0.185 0.016 50);
+		--color-surface: oklch(0.225 0.018 50);
+		--color-surface-raised: oklch(0.265 0.02 50);
+		--color-border: oklch(0.35 0.02 50);
+		--color-border-soft: oklch(0.29 0.018 50);
+		--color-border-strong: oklch(0.58 0.025 55);
+		--color-text: oklch(0.95 0.012 75);
+		--color-text-muted: oklch(0.80 0.016 70);
+		--color-text-subtle: oklch(0.69 0.018 65);
+		--color-primary: oklch(0.72 0.12 45);
+		--color-on-primary: oklch(0.20 0.02 45);
+		--color-success: oklch(0.76 0.10 140);
+		--color-on-success: oklch(0.2 0.02 140);
+		--color-warning: oklch(0.82 0.11 80);
+		--color-on-warning: oklch(0.2 0.02 80);
+		--color-error: oklch(0.72 0.14 22);
+		--color-on-error: oklch(0.2 0.02 22);
+		--color-info: oklch(0.76 0.09 230);
+		--color-on-info: oklch(0.2 0.02 230);
+		--shadow: 0 1px 0 oklch(0 0 0 / 0.35), 0 21px 55px -34px oklch(0 0 0 / 0.75);
+	}
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--color-background: oklch(0.185 0.016 50);
+	--color-surface: oklch(0.225 0.018 50);
+	--color-surface-raised: oklch(0.265 0.02 50);
+	--color-border: oklch(0.35 0.02 50);
+	--color-border-soft: oklch(0.29 0.018 50);
+	--color-border-strong: oklch(0.58 0.025 55);
+	--color-text: oklch(0.95 0.012 75);
+	--color-text-muted: oklch(0.80 0.016 70);
+	--color-text-subtle: oklch(0.69 0.018 65);
+	--color-primary: oklch(0.72 0.12 45);
+	--color-on-primary: oklch(0.20 0.02 45);
+	--color-success: oklch(0.76 0.10 140);
+	--color-on-success: oklch(0.2 0.02 140);
+	--color-warning: oklch(0.82 0.11 80);
+	--color-on-warning: oklch(0.2 0.02 80);
+	--color-error: oklch(0.72 0.14 22);
+	--color-on-error: oklch(0.2 0.02 22);
+	--color-info: oklch(0.76 0.09 230);
+	--color-on-info: oklch(0.2 0.02 230);
+	--shadow: 0 1px 0 oklch(0 0 0 / 0.35), 0 21px 55px -34px oklch(0 0 0 / 0.75);
+}
