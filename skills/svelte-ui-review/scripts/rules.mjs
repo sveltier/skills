@@ -12,7 +12,7 @@ const COLOR_PROPERTY =
 const PAINT_ATTRIBUTE = /\b(?:fill|stroke|color|stop-color|flood-color)\s*=\s*["']#[0-9a-fA-F]{3,8}\b/;
 const ARBITRARY_COLOR_CLASS = /-\[(?:#[0-9a-fA-F]{3,8}\]|(?:rgba?|hsla?|oklch)\()/;
 /** style:color="#fff" or style:color={on ? '#fff' : '#000'}; style:--token declares a token. */
-const STYLE_DIRECTIVE_COLOR = /\sstyle:(?!--)[\w-]+=["{][^>]*?#[0-9a-fA-F]{3,8}\b/;
+const STYLE_DIRECTIVE = /\sstyle:(?!--)[\w-]+=["{]/g;
 const STYLE_ATTRIBUTE = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 const SPACE_PROPERTY = /^(?:(?:margin|padding)(?:-[a-z-]+)?|(?:row-|column-)?gap)$/;
 // The number is written so that it can match in one way only; `\d*\.?\d+` takes quadratic
@@ -30,6 +30,22 @@ const PX_PER_REM = 16;
 const when = (found) => (found ? [''] : []);
 const isToken = (property) => property.startsWith('--');
 /** A value without what its url() holds, which is an address and never a colour. */
+/**
+ * Whether a style directive is followed by a hex colour before its tag ends. Directives
+ * inside one tag share that end, so the line is read once however many it holds.
+ */
+function styleDirectiveColor(line) {
+	STYLE_DIRECTIVE.lastIndex = 0;
+	for (let match = STYLE_DIRECTIVE.exec(line); match; match = STYLE_DIRECTIVE.exec(line)) {
+		const from = match.index + match[0].length;
+		const tagEnd = line.indexOf('>', from);
+		if (HEX.test(line.slice(from, tagEnd === -1 ? line.length : tagEnd))) return true;
+		if (tagEnd === -1) return false;
+		STYLE_DIRECTIVE.lastIndex = tagEnd;
+	}
+	return false;
+}
+
 const withoutUrls = (value) => replaceBetween(value, 'url(', ')', () => 'url()');
 
 function colorByHand({ property, value }) {
@@ -102,7 +118,7 @@ function svelte4InScript(line) {
 
 export const MARKUP_RULES = [
 	{ id: 'color-literal', check: (line) =>
-			when(PAINT_ATTRIBUTE.test(line) || ARBITRARY_COLOR_CLASS.test(line) || STYLE_DIRECTIVE_COLOR.test(line))
+			when(PAINT_ATTRIBUTE.test(line) || ARBITRARY_COLOR_CLASS.test(line) || styleDirectiveColor(line))
 	},
 	{ id: 'svelte4-syntax', svelte5: true, check: svelte4InMarkup },
 	{ id: 'transition-all', check: (line) => when(/(?<![\w-])transition-all(?![\w-])/.test(line)) },

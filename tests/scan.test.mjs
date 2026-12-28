@@ -295,7 +295,7 @@ test('stays quick on a long line with no breaks', () => {
 	assert.ok(performance.now() - started < 2000);
 });
 
-test('takes time in proportion to the length of a line of digits, tags, comments or urls', () => {
+test('takes time in proportion to the length of a line of digits, tags, comments, urls or directives', () => {
 	// A pattern that can match in more than one way takes four times as long on twice the
 	// input; each of these took seconds before it was fixed, and takes milliseconds now.
 	const SIZE = 200_000;
@@ -306,6 +306,7 @@ test('takes time in proportion to the length of a line of digits, tags, comments
 		['A.svelte', `<p>${'<style>'.repeat(SIZE / 7)}</p>\n`],
 		['A.svelte', `<p>${"<script '".repeat(SIZE / 9)}</p>\n`],
 		['A.svelte', `<p>${'<!--'.repeat(SIZE / 4)}</p>\n`],
+		['A.svelte', `<p ${' style:a={"'.repeat(SIZE / 11)}\n`],
 		['A.svelte', `<div class="${'bg-[#fff] '.repeat(SIZE / 10)}">x</div>\n`],
 		['app.css', `.a { color: ${'url('.repeat(SIZE / 4)} }\n`],
 		['app.css', `.a { color: red; } ${'/*'.repeat(SIZE / 2)}\n`]
