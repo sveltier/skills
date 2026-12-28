@@ -4,14 +4,31 @@
 
 const blank = (match) => match.replace(/[^\n]/g, ' ');
 
+/**
+ * The text with every stretch from an `open` to the next `close` passed through `replace`.
+ * An `open` with no `close` after it is left as it is. It reads the text once; a lazy
+ * pattern for the same job starts over at every `open` that never closes.
+ */
+export function replaceBetween(text, open, close, replace) {
+	let result = '';
+	let last = 0;
+	for (let start = text.indexOf(open); start !== -1; start = text.indexOf(open, last)) {
+		const end = text.indexOf(close, start + open.length);
+		if (end === -1) break;
+		result += text.slice(last, start) + replace(text.slice(start, end + close.length));
+		last = end + close.length;
+	}
+	return result + text.slice(last);
+}
+
 /** The text with its CSS comments replaced by spaces, so line numbers stay the same. */
 export function blankCssComments(text) {
-	return text.replace(/\/\*[\s\S]*?\*\//g, blank);
+	return replaceBetween(text, '/*', '*/', blank);
 }
 
 /** The text with its HTML comments replaced by spaces, so line numbers stay the same. */
 export function blankHtmlComments(text) {
-	return text.replace(/<!--[\s\S]*?-->/g, blank);
+	return replaceBetween(text, '<!--', '-->', blank);
 }
 
 function toDeclaration(chunk, selectors, line) {

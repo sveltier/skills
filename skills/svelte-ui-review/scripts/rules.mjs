@@ -1,6 +1,8 @@
 // The rules of the source scan. A style rule looks at one CSS declaration; a markup or
 // script rule looks at one line. Each returns a detail string for every thing it finds.
 
+import { replaceBetween } from './css.mjs';
+
 const HEX = /#[0-9a-fA-F]{3,8}\b/;
 /** A colour function, unless it derives its colour from a variable: oklch(from var(--x) …). */
 const COLOR_FUNCTION = /\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\((?!\s*from\s+var\()/;
@@ -10,10 +12,14 @@ const COLOR_PROPERTY =
 const PAINT_ATTRIBUTE = /\b(?:fill|stroke|color|stop-color|flood-color)\s*=\s*["']#[0-9a-fA-F]{3,8}\b/;
 const ARBITRARY_COLOR_CLASS = /-\[(?:#[0-9a-fA-F]{3,8}\]|(?:rgba?|hsla?|oklch)\()/;
 /** style:color="#fff" or style:color={on ? '#fff' : '#000'}; style:--token declares a token. */
-const STYLE_DIRECTIVE_COLOR = /\sstyle:(?!--)[\w-]+=["{][^>]*?#[0-9a-fA-F]{3,8}\b/;
+const STYLE_DIRECTIVE = /\sstyle:(?!--)[\w-]+=["{]/g;
 const STYLE_ATTRIBUTE = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 const SPACE_PROPERTY = /^(?:(?:margin|padding)(?:-[a-z-]+)?|(?:row-|column-)?gap)$/;
-const LENGTH = /(?<![\w.])(-?\d*\.?\d+)(px|rem)\b/g;
+// The number is written so that it can match in one way only; `\d*\.?\d+` takes quadratic
+// time on a long run of digits.
+const NUMBER = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`;
+const LENGTH = new RegExp(String.raw`(?<![\w.])(-?${NUMBER})(px|rem)\b`, 'g');
+const BORDER_WIDTH = new RegExp(String.raw`(?:^|\s)(${NUMBER})(px|rem)\b`);
 const LAYOUT_PROPERTY =
 	/(?<![\w-])(?:(?:max-|min-)?(?:width|height)|top|right|bottom|left|inset|margin(?:-[a-z-]+)?|padding(?:-[a-z-]+)?|font-size)(?![\w-])/;
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u2728\u26A1\u2705\u274C\u2B50]/u;
@@ -24,7 +30,23 @@ const PX_PER_REM = 16;
 const when = (found) => (found ? [''] : []);
 const isToken = (property) => property.startsWith('--');
 /** A value without what its url() holds, which is an address and never a colour. */
-const withoutUrls = (value) => value.replace(/url\([^)]*\)/g, 'url()');
+/**
+ * Whether a style directive is followed by a hex colour before its tag ends. Directives
+ * inside one tag share that end, so the line is read once however many it holds.
+ */
+function styleDirectiveColor(line) {
+	STYLE_DIRECTIVE.lastIndex = 0;
+	for (let match = STYLE_DIRECTIVE.exec(line); match; match = STYLE_DIRECTIVE.exec(line)) {
+		const from = match.index + match[0].length;
+		const tagEnd = line.indexOf('>', from);
+		if (HEX.test(line.slice(from, tagEnd === -1 ? line.length : tagEnd))) return true;
+		if (tagEnd === -1) return false;
+		STYLE_DIRECTIVE.lastIndex = tagEnd;
+	}
+	return false;
+}
+
+const withoutUrls = (value) => replaceBetween(value, 'url(', ')', () => 'url()');
 
 function colorByHand({ property, value }) {
 	if (isToken(property)) return [];
@@ -47,7 +69,7 @@ const isTransition = ({ property }) => property === 'transition' || property ===
 
 function thickStartBar({ property, value }) {
 	if (!/^border-(?:left|inline-start)(?:-width)?$/.test(property) || /\btransparent\b/.test(value)) return [];
-	const width = /(?:^|\s)(\d*\.?\d+)(px|rem)\b/.exec(value);
+	const width = BORDER_WIDTH.exec(value);
 	if (!width) return [];
 	return when(Number(width[1]) * (width[2] === 'rem' ? PX_PER_REM : 1) >= THICK_BAR_PX);
 }
@@ -96,7 +118,7 @@ function svelte4InScript(line) {
 
 export const MARKUP_RULES = [
 	{ id: 'color-literal', check: (line) =>
-			when(PAINT_ATTRIBUTE.test(line) || ARBITRARY_COLOR_CLASS.test(line) || STYLE_DIRECTIVE_COLOR.test(line))
+			when(PAINT_ATTRIBUTE.test(line) || ARBITRARY_COLOR_CLASS.test(line) || styleDirectiveColor(line))
 	},
 	{ id: 'svelte4-syntax', svelte5: true, check: svelte4InMarkup },
 	{ id: 'transition-all', check: (line) => when(/(?<![\w-])transition-all(?![\w-])/.test(line)) },

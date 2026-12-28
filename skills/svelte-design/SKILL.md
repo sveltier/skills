@@ -21,21 +21,24 @@ Before any design decision, find out what the app already has.
 
 ## 2. Decide before you write
 
-Answer these three questions, in a line each, and tell the user the answers before you build anything large.
+Answer these four questions, in a line each, and tell the user the answers before you build anything large.
 
 1. Who uses this screen, and what is the one thing they came to do?
 2. Which single element is the most important on it? Exactly one.
 3. Which design language is it in?
+4. What on it could only belong to this product? Name one thing: its name in a header, a view of the product itself, the real words and figures of its trade.
 
 | Language | Character | Suits |
 | --- | --- | --- |
 | Monolith | Quiet and precise. Monochrome, ink-black actions; colour only carries meaning. | SaaS, dashboards, developer and productivity tools |
-| Heritage | Editorial and established. Ivory paper, navy and brass, serif headings, ruled lines. | Finance and advice, publishing, legal, premium commerce |
+| Heritage | Editorial and established. Ivory paper, navy and brass, serif headings, ruled lines. | Finance and advice, publishing, research and education, legal, premium commerce |
 | Aurora | Modern depth, dark first. Frosted panels over a soft iris glow, large round corners. | Consumer apps, AI and creative tools, mobile-first products |
 | Maison | Couture restraint. Black and off-white, one Bordeaux accent, square corners, capitals. | Fashion and beauty, hospitality, high-end retail |
 | Milano | Warm and tactile. Cream, espresso brown and terracotta, pill-shaped controls. | Lifestyle and design brands, food and travel, marketplaces |
 
-Pick by the product and its audience, not by what is fashionable. If the user names a mood or shows a reference, pick the closest language. If nothing points anywhere, pick Monolith. `references/languages.md` describes each one in full.
+Pick by the product and its audience, not by what is fashionable. If the user names a mood or shows a reference, pick the closest language.
+
+Monolith is for tools people work in for hours, where the content is the interface. A page that has to win someone over, or a product with a trade and a public of its own (a landing page, a shop, the app a restaurant runs on), needs a language with a voice: choose among the other four by who the audience is. Pick Monolith only when the product is such a tool, or when nothing points anywhere. `references/languages.md` describes each one in full.
 
 One language for the whole app. Do not mix two, and do not invent a sixth halfway through a page.
 
@@ -47,7 +50,7 @@ One language for the whole app. Do not mix two, and do not invent a sixth halfwa
 ```svelte
 <!-- src/routes/+layout.svelte -->
 <script>
-	import '$lib/styles/tokens.css';
+	import '#lib/styles/tokens.css';
 	let { children } = $props();
 </script>
 
@@ -65,6 +68,8 @@ One language for the whole app. Do not mix two, and do not invent a sixth halfwa
 </style>
 ```
 
+   `#lib` is the alias of SvelteKit 3, which removed `$lib`. Write imports the way the app's own files do: `$lib/...` in a SvelteKit 2 app, a relative path in an app without SvelteKit.
+
 3. Fonts: `references/languages.md` lists each language's fonts and the packages that hold them. Installing them adds dependencies, so ask first unless the user already said yes. Without them the fallback fonts in the tokens apply, and the layout still holds.
 
 The file sets `color-scheme: light dark` and gives every colour a dark value, so the app follows the system from the first page. To let people choose, set `data-theme="light"` or `data-theme="dark"` on `<html>`.
@@ -73,25 +78,41 @@ From here on, a colour, a font size, a gap, a radius or a duration that is not a
 
 ## 4. Build the page
 
+### Character
+
+Restraint alone gives a correct page that could belong to anyone. Every page also needs what could only belong to this product. Decide it before the layout.
+
+- Name the product. An app has a header with its name or mark; a landing page says who it is for in its first line.
+- Write the content of the real thing: plausible names, order numbers, prices, dates, and the words its audience uses. Never lorem ipsum, `Item 1` or `Jane Doe`.
+- A landing page leads with the product: a large view of it built in markup, as wide as the content, under or beside the heading. Not a small card afloat in an empty half of the screen.
+- Set the heading of a landing page at `--text-display` in the display font, and let one phrase of it carry the emphasis: the italic of a serif, or a heavier weight.
+- Vary the surfaces down a long page: the page background, a band of `--color-surface-raised`, and one filled band of `--color-primary`, written in `--color-on-primary`, for the closing call to action. Sections divided by the same hairline and the same gap read as a template.
+- Give one feature more room than the others: a wide lead block with the feature in use, then the smaller ones. Show a feature with a piece of the product, not with an icon and two lines.
+
 ### Hierarchy
 
 - One element leads: the largest type, or the only filled button, or the only strong colour. Everything else is quieter than it.
 - Build levels with size and weight together. Go from `--text-md` body to `--text-title` or `--text-headline` for a heading, not one step up. Three levels on a screen are enough: heading, body, secondary.
 - Secondary text is `--color-text-muted`; hints and captions are `--color-text-subtle`. Do not make text quieter with opacity.
-- One primary button per view (`--color-primary` filled). The other actions are outlined or text buttons.
+- One filled button (`--color-primary`) per task, not per page: a form, a dialog or a card with its own action has one, so a page of three separate forms has three. The actions beside it are outlined or text buttons. A view where every button is outlined has no lead, and neither has a view whose only filled button is disabled.
+- In a row of a list, one thing leads (the name, at weight 600) and the rest is muted. Give the row what a person needs to act without opening it: the number, the amount, the status.
 
 ### Colour
 
 - Surfaces are neutral: `--color-background` for the page, `--color-surface` for cards, fields and menus, `--color-surface-raised` for a surface on a surface.
 - `--color-primary` is for the main action and the current item. It is not a decoration colour for headings, icons and borders.
 - `--color-success`, `--color-warning`, `--color-error` and `--color-info` carry meaning only. Text on a filled colour is `--color-on-<name>`.
+- Where the meaning is there, show it. A destructive action is `--color-error`: its button, and the heading or the border of the zone that holds it. A quiet danger zone is a mistake, in a monochrome language too.
+- A status label (a badge or a chip) is told apart by its fill, so a list can be scanned: a light tint of the status colour, `color-mix(in oklch, var(--color-warning) 13%, var(--color-surface))`, with the words in `--color-text` and a small dot of the status colour. Or fill it with the status colour and write in `--color-on-<name>`. Do not write the words in the status colour on its own tint: that can fall below 4.5:1 on a raised or selected row.
+- What cannot be chosen looks it. A class that is full, a product out of stock or a slot in the past is muted and says so in words; it is not styled like the ones beside it that can be picked. Scarcity is a meaning too: the last places take `--color-warning`.
 - To derive a hover or pressed shade, mix tokens: `color-mix(in oklch, var(--color-primary) 88%, var(--color-background))`. Never type a new colour.
 - No gradients on text, and no gradient backgrounds unless the language has one (Aurora's glow).
 
 ### Type
 
-- Two families at most, plus `--font-data` for figures, code and tables: `--font-display` for headings, `--font-ui` for the rest.
+- Two families: `--font-display` for headings, `--font-ui` for the rest. `--font-data` is a third, for code and for dense tables of figures only. A time, a price or a count in ordinary interface text stays in `--font-ui`.
 - Headings take `--weight-display` and `--tracking-display`, and `--leading-tight`. Body text is `--leading-normal`.
+- Headings take `text-wrap: balance`, so a line does not end with one word alone on the next.
 - Keep a line of body text between 45 and 75 characters: `max-width: 65ch`.
 - Numbers that change or line up use `font-variant-numeric: tabular-nums`.
 - Labels of fields take `text-transform: var(--transform-label)` and `letter-spacing: var(--tracking-label)`, and buttons take `--transform-button`. Write them in sentence case; the language decides about capitals.
@@ -112,7 +133,10 @@ The gap between two things is always smaller than the gap around the group they 
 - Text is left-aligned (start-aligned). Centre only a short, single block, such as an empty state.
 - Give the content a maximum width and let the page breathe around it. A split into two columns is 61.8% and 38.2%, not half and half, unless the two sides are equal in meaning.
 - Use the form that fits the data: a table for rows to compare, a list for things to scan, cards only for separate objects a person picks from. A grid of identical cards is rarely the answer.
-- Write for a 375px phone first, then widen. Nothing scrolls sideways; rows of controls wrap.
+- Two or three items in a row (plans, figures) fill their container or sit centred as a group. An empty column beside them reads as a missing item.
+- A list beside a detail pane shows one of the two at a time on a phone. Do not preselect a row there: a highlighted row with no detail on screen looks broken.
+- Write for a 375px phone first, then widen. The page never scrolls sideways; rows of controls wrap.
+- Nothing is cut off. A code sample or a wide table scrolls inside its own box (`overflow-x: auto`). An email address or a URL in a narrow column ends in an ellipsis (`overflow: hidden; text-overflow: ellipsis; white-space: nowrap`, with `min-width: 0` on its flex or grid parent) and is not broken in the middle of a word.
 - Use logical properties (`margin-inline`, `padding-block`, `inset-inline-start`) so the page works right to left.
 
 ### Shape and depth
@@ -127,6 +151,7 @@ Every interactive element has all of these before it is done:
 
 - Hover, pressed (`:active`), keyboard focus (`:focus-visible`, a 2px outline in `--color-primary` with an offset) and disabled.
 - A target at least `--control-md` tall, or 44px on a touch screen.
+- Selected, where it can be: a different surface and a border in `--color-primary`, unmistakable in light and in dark. A faint tint alone disappears in dark.
 
 Every view that shows data has all of these:
 

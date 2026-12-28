@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { scanFile, scanProject, formatReport } from '../skills/svelte-ui-review/scripts/scan.mjs';
+import { blocks, scanFile, scanProject, formatReport } from '../skills/svelte-ui-review/scripts/scan.mjs';
 
 /** The rule ids found in one file's text. */
 function rules(name, text, options) {
@@ -293,6 +293,66 @@ test('stays quick on a long line with no breaks', () => {
 	scanFile('app.css', css);
 
 	assert.ok(performance.now() - started < 2000);
+});
+
+test('takes time in proportion to the length of a line of digits, tags, comments, urls or directives', () => {
+	// A pattern that can match in more than one way takes four times as long on twice the
+	// input; each of these took seconds before it was fixed, and takes milliseconds now.
+	const SIZE = 200_000;
+	const files = [
+		['app.css', `.a { padding: ${'1'.repeat(SIZE)}; }\n`],
+		['app.css', `.a { margin: ${'.5'.repeat(SIZE / 2)}; }\n`],
+		['A.svelte', `<p>${'<script'.repeat(SIZE / 7)}</p>\n`],
+		['A.svelte', `<p>${'<style>'.repeat(SIZE / 7)}</p>\n`],
+		['A.svelte', `<p>${"<script '".repeat(SIZE / 9)}</p>\n`],
+		['A.svelte', `<p>${'<!--'.repeat(SIZE / 4)}</p>\n`],
+		['A.svelte', `<p ${' style:a={"'.repeat(SIZE / 11)}\n`],
+		['A.svelte', `<div class="${'bg-[#fff] '.repeat(SIZE / 10)}">x</div>\n`],
+		['app.css', `.a { color: ${'url('.repeat(SIZE / 4)} }\n`],
+		['app.css', `.a { color: red; } ${'/*'.repeat(SIZE / 2)}\n`]
+	];
+	const started = performance.now();
+
+	for (const [name, source] of files) scanFile(name, source);
+
+	assert.ok(performance.now() - started < 1500);
+});
+
+test('reads a style block after a tag in prose that never closes', () => {
+	const sources = [
+		'<p>Text about a <script tag.</p>\n<style>\n\t.a { color: #fff; }\n</style>\n',
+		"<p>The <script tag isn't closed.</p>\n<style>\n\t.a { color: #fff; }\n</style>\n"
+	];
+
+	for (const source of sources) {
+		const findings = scanFile('A.svelte', source);
+
+		assert.deepEqual(
+			findings.filter((finding) => finding.rule === 'color-literal').map((finding) => finding.line),
+			[3],
+			source
+		);
+	}
+});
+
+test('finds the same script and style blocks as one pattern for a whole block', () => {
+	// The pattern the single-pass reader replaced: correct, but quadratic on unclosed tags.
+	const WHOLE_BLOCK = /(<(script|style)\b(?:[^>"']|"[^"]*"|'[^']*')*>)([\s\S]*?)(<\/\2\s*>)/gi;
+	const PIECES = ['<script', '<style', '<Script', '>', '</script>', '</style >', '</STYLE>', '"', "'", ' lang="ts"', ' a', '\n', '<p>', "isn't", '=', '/'];
+	let seed = 20261228;
+	const random = () => {
+		seed = (seed * 1664525 + 1013904223) >>> 0;
+		return seed / 2 ** 32;
+	};
+
+	for (let round = 0; round < 3000; round += 1) {
+		const text = Array.from({ length: 1 + Math.floor(random() * 14) }, () => PIECES[Math.floor(random() * PIECES.length)]).join('');
+		const expected = [...text.matchAll(WHOLE_BLOCK)].map((match) => [match.index, match.index + match[0].length, match[2].toLowerCase()]);
+
+		const found = [...blocks(text)].map((block) => [block.start, block.end, block.kind]);
+
+		assert.deepEqual(found, expected, JSON.stringify(text));
+	}
 });
 
 test('reads Svelte 4 syntax in an app whose range allows Svelte 5', () => {

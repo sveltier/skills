@@ -32,7 +32,6 @@ const READ_FOR_MARKERS = new Set(['.html', '.js', '.ts']);
 const SKIPPED_DIRS = new Set(['node_modules', '.svelte-kit', '.git', '.vercel', '.output']);
 /** Skipped only beside a package.json: below that, build or dist can be a route or a feature. */
 const BUILD_DIRS = new Set(['build', 'dist']);
-const BLOCK = /(<(script|style)\b(?:[^>"']|"[^"]*"|'[^']*')*>)([\s\S]*?)(<\/\2\s*>)/gi;
 const IGNORE_MARK = 'design-ignore';
 const EXCERPT_LENGTH = 110;
 const SHOWN_PER_RULE = 12;
@@ -41,6 +40,65 @@ const SEVERITIES = ['error', 'warning', 'note'];
 
 const extension = (name) => extname(name).toLowerCase();
 const blank = (text) => text.replace(/[^\n]/g, ' ');
+
+/**
+ * For every index, the index after the `>` that ends a tag starting there, or -1. A quoted
+ * value may hold `>`, and after a quote that never closes there is no end. It reads the text
+ * once, from the end, so asking about many tags costs no more than asking about one.
+ */
+function tagEnds(text) {
+	const ends = new Int32Array(text.length + 1).fill(-1);
+	const nextQuote = { '"': -1, "'": -1 };
+	for (let index = text.length - 1; index >= 0; index -= 1) {
+		const char = text[index];
+		if (char === '>') {
+			ends[index] = index + 1;
+		} else if (char === '"' || char === "'") {
+			ends[index] = nextQuote[char] === -1 ? -1 : ends[nextQuote[char] + 1];
+			nextQuote[char] = index;
+		} else {
+			ends[index] = ends[index + 1];
+		}
+	}
+	return ends;
+}
+
+/** The first of the matches, sorted by index, that starts at or after `from`. */
+function firstFrom(matches, from) {
+	let low = 0;
+	let high = matches.length;
+	while (low < high) {
+		const middle = (low + high) >> 1;
+		if (matches[middle].index < from) low = middle + 1;
+		else high = middle;
+	}
+	return matches[low];
+}
+
+/**
+ * The script and style blocks of a Svelte file, in order. One pattern for a whole block
+ * takes quadratic time on a file with many tags that never close, so this lists the tag
+ * ends and the closing tags once and looks each block up in them. A `<script` in prose
+ * that never becomes a block is passed over, and the blocks after it are still found.
+ */
+export function* blocks(text) {
+	const opening = /<(script|style)\b/gi;
+	const closing = { script: /<\/script\s*>/gi, style: /<\/style\s*>/gi };
+	const closes = {};
+	let ends = null;
+	for (let open = opening.exec(text); open; open = opening.exec(text)) {
+		const kind = open[1].toLowerCase();
+		ends ??= tagEnds(text);
+		const bodyStart = ends[open.index];
+		if (bodyStart === -1) continue;
+		closes[kind] ??= [...text.matchAll(closing[kind])];
+		const close = firstFrom(closes[kind], bodyStart);
+		if (!close) continue;
+		const end = close.index + close[0].length;
+		yield { start: open.index, bodyStart, bodyEnd: close.index, end, kind };
+		opening.lastIndex = end;
+	}
+}
 
 /**
  * The style, script and markup of a file as three texts of the same shape: what belongs to
@@ -54,12 +112,12 @@ function split(name, source) {
 		for (const key of Object.keys(parts)) parts[key] += key === kind ? piece : blank(piece);
 	};
 	let last = 0;
-	for (const match of text.matchAll(BLOCK)) {
-		append(text.slice(last, match.index), 'markup');
-		append(match[1], null);
-		append(match[3], match[2].toLowerCase());
-		append(match[4], null);
-		last = match.index + match[0].length;
+	for (const block of blocks(text)) {
+		append(text.slice(last, block.start), 'markup');
+		append(text.slice(block.start, block.bodyStart), null);
+		append(text.slice(block.bodyStart, block.bodyEnd), block.kind);
+		append(text.slice(block.bodyEnd, block.end), null);
+		last = block.end;
 	}
 	append(text.slice(last), 'markup');
 	return parts;

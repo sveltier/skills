@@ -6,7 +6,7 @@ The recipes need Svelte 5.20 or later: `prefersReducedMotion` came in 5.7, `Spri
 
 ## The shared transitions: `motion.js`
 
-Svelte's built-in transitions take a duration in milliseconds and know nothing about the app's tokens or about reduced motion. Put these two in `src/lib/motion.js` and use them everywhere instead of `fly` and `scale`.
+Svelte's built-in transitions take a duration in milliseconds and know nothing about the app's tokens or about reduced motion. Put these two in `src/lib/motion.js` and use them everywhere instead of `fly` and `scale`. The recipes import the file as `#lib/motion.js`, the alias of SvelteKit 3; a SvelteKit 2 app writes `$lib/motion.js`, and an app without SvelteKit a relative path.
 
 ```js
 import { cubicOut } from 'svelte/easing';
@@ -77,7 +77,7 @@ It grows from the corner nearest the button (`transform-origin`), and leaves fas
 
 ```svelte
 <script>
-	import { pop } from '$lib/motion.js';
+	import { pop } from '#lib/motion.js';
 
 	let open = $state(false);
 	let anchor = $state();
@@ -202,7 +202,7 @@ Do not wrap a `<dialog>` in `{#if}`: a modal dialog that is removed without `clo
 	import { flip } from 'svelte/animate';
 	import { fade } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { rise } from '$lib/motion.js';
+	import { rise } from '#lib/motion.js';
 
 	let { items, onremove } = $props();
 </script>
@@ -225,7 +225,7 @@ The delay grows by 34ms an item and stops growing after the fifth. Use it for a 
 
 ```svelte
 <script>
-	import { rise } from '$lib/motion.js';
+	import { rise } from '#lib/motion.js';
 
 	const STEP = 34;
 	const LAST_STAGGERED = 4;
