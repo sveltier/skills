@@ -10,7 +10,7 @@ Fonts are not part of the tokens. Install the packages named below and import th
 <script>
 	import '@fontsource-variable/geist';
 	import '@fontsource-variable/geist-mono';
-	import '$lib/styles/tokens.css';
+	import '#lib/styles/tokens.css';
 	let { children } = $props();
 </script>
 

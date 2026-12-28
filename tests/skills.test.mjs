@@ -188,3 +188,9 @@ test('the shared transitions read a duration token in milliseconds or in seconds
 		delete globalThis.getComputedStyle;
 	}
 });
+
+test('no example imports through $lib, the alias SvelteKit 3 removed', () => {
+	const offenders = examples.filter((example) => /(?:from|import)\s+'\$lib\//.test(example.text)).map((example) => example.where);
+
+	assert.deepEqual(offenders, []);
+});
