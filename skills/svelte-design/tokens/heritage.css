@@ -27,6 +27,9 @@
 	--color-on-error: oklch(0.985 0.005 25);
 	--color-info: oklch(0.45 0.09 245);
 	--color-on-info: oklch(0.985 0.005 245);
+	--color-field: oklch(0.27 0.065 258);
+	--color-on-field: oklch(0.965 0.014 85);
+	--color-field-accent: oklch(0.80 0.10 82);
 
 	--font-display: 'Instrument Serif', 'Times New Roman', serif;
 	--font-ui: 'Instrument Sans Variable', system-ui, sans-serif;
@@ -74,6 +77,7 @@
 	--radius-full: 999px;
 
 	--shadow: 0 1px 0 oklch(0.4 0.03 85 / 0.08), 0 21px 34px -21px oklch(0.3 0.04 258 / 0.3);
+	--shadow-lifted: 0 1px 0 oklch(0.4 0.03 85 / 0.1), 0 34px 55px -34px oklch(0.3 0.04 258 / 0.42);
 
 	--duration-fast: 233ms;
 	--duration-normal: 377ms;
@@ -103,7 +107,11 @@
 		--color-on-error: oklch(0.2 0.02 25);
 		--color-info: oklch(0.78 0.08 240);
 		--color-on-info: oklch(0.2 0.02 240);
+		--color-field: oklch(0.27 0.07 258);
+		--color-on-field: oklch(0.95 0.015 85);
+		--color-field-accent: oklch(0.80 0.10 82);
 		--shadow: 0 1px 0 oklch(0 0 0 / 0.4), 0 21px 55px -34px oklch(0 0 0 / 0.8);
+		--shadow-lifted: 0 1px 0 oklch(0 0 0 / 0.4), 0 34px 89px -34px oklch(0 0 0 / 0.88);
 	}
 }
 
@@ -132,7 +140,11 @@
 	--color-on-error: oklch(0.2 0.02 25);
 	--color-info: oklch(0.78 0.08 240);
 	--color-on-info: oklch(0.2 0.02 240);
+	--color-field: oklch(0.27 0.07 258);
+	--color-on-field: oklch(0.95 0.015 85);
+	--color-field-accent: oklch(0.80 0.10 82);
 	--shadow: 0 1px 0 oklch(0 0 0 / 0.4), 0 21px 55px -34px oklch(0 0 0 / 0.8);
+	--shadow-lifted: 0 1px 0 oklch(0 0 0 / 0.4), 0 34px 89px -34px oklch(0 0 0 / 0.88);
 }
 
 @media (prefers-reduced-motion: reduce) {

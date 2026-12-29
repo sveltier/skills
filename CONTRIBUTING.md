@@ -51,6 +51,7 @@ scripts/build-tokens.mjs    writes the token files from the design briefs in @sv
 
 - every `svelte` code block in a skill compiles on Svelte 5 in runes mode without a warning, and passes the scan;
 - every token a code block or a sentence names exists in the token files, and the five files define the same tokens, each colour with a dark value;
+- the text on the field colours can be read in every language, in light and in dark;
 - every file a `SKILL.md` points to exists, and its front matter has a `name` that matches its folder and a `description` that says when to use it;
 - the scan reports what its tests say it reports.
 

@@ -2,6 +2,21 @@
 
 What changed for someone who uses the skills. Update with `npx skills update`.
 
+## 0.3.0
+
+### svelte-showcase (new)
+
+- A fourth skill, for pages that have to win someone over: a landing page, a hero, a product or pricing page, a sign-in or first-run screen. The other three make a page correct; this one makes it striking.
+- What it adds: a field of deep colour that the page opens and closes on, a heading at poster size, the product on a stage (a real view of it at a readable size in a lifted frame, beside the heading or hanging over the section below), the atmosphere of the design language (a grid, a glow, the grain of paper; none in Maison), feature rows that each show a piece of the product at its real size, a bright band in the middle of the page for figures at poster size, and movement on arrival and on first scroll into view.
+- A budget, so striking does not become loud: one field, one bright band, one stage, one atmosphere. Screens people work in take nothing from it.
+- What to do when goods have no photographs: never an empty frame; a shelf of flat drawings in the colours of the page for things with a simple outline, and a list set in type like a menu for the rest.
+- Recipes in Svelte 5 (5.29 or later, for `{@attach}`), built from the tokens only, each with its reduced-motion form.
+
+### svelte-design
+
+- New tokens in all five token files, with dark values: `--color-field`, `--color-on-field` and `--color-field-accent` (the deep colour a landing page opens and closes on, the text on it, and the phrase that stands out), and `--shadow-lifted` (the deep shadow of the one large view such a page puts on show). Copy them from the token file if your app installed the tokens earlier.
+- The landing-page rules point to `svelte-showcase` when it is installed.
+
 ## 0.2.0
 
 ### svelte-design
