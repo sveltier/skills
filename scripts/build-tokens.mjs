@@ -145,6 +145,7 @@ export function buildCss(name, brief, extras) {
  * Copy this file into the app (src/lib/styles/tokens.css), import it once in the root
  * layout, and read every colour, size, space, radius and duration from these variables.
  * Dark follows the system. To let people choose, set data-theme="light" or "dark" on <html>.
+ * The last rule stops movement in CSS for people who ask their system for less of it.
  */
 :root {
 	color-scheme: light dark;
@@ -190,6 +191,18 @@ ${dark}
 :root[data-theme='dark'] {
 	color-scheme: dark;
 ${dark.replace(/^\t\t/gm, '\t')}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after,
+	*::backdrop {
+		animation-duration: 1ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 1ms !important;
+		scroll-behavior: auto !important;
+	}
 }
 `;
 }

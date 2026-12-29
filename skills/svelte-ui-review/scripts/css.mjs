@@ -31,22 +31,57 @@ export function blankHtmlComments(text) {
 	return replaceBetween(text, '<!--', '-->', blank);
 }
 
-function toDeclaration(chunk, selectors, line) {
+/**
+ * The text with the `//` comments of Sass, Less and Stylus replaced by spaces. An address
+ * (`https://…`), and a `//` inside a string, a url() or a block comment, is not a comment;
+ * neither does a block comment start inside a line comment.
+ */
+export function blankLineComments(text) {
+	let result = '';
+	let last = 0;
+	let quote = null;
+	let inUrl = false;
+	for (let at = 0; at < text.length; at += 1) {
+		const char = text[at];
+		if (quote) {
+			if (char === quote || char === '\n') quote = null;
+		} else if (char === '"' || char === "'") quote = char;
+		else if (char === '(' && text.slice(at - 3, at) === 'url') inUrl = true;
+		else if (char === ')' || char === '\n') inUrl = false;
+		else if (char === '/' && text[at + 1] === '*' && !inUrl) {
+			const end = text.indexOf('*/', at + 2);
+			at = end === -1 ? text.length : end + 1;
+		} else if (char === '/' && text[at + 1] === '/' && text[at - 1] !== ':' && !inUrl) {
+			const end = text.indexOf('\n', at);
+			const stop = end === -1 ? text.length : end;
+			result += text.slice(last, at) + blank(text.slice(at, stop));
+			last = stop;
+			at = stop - 1;
+		}
+	}
+	return result + text.slice(last);
+}
+
+function toDeclaration(chunk, selectors, line, endLine) {
 	const text = chunk.trim();
-	if (text === '' || text.startsWith('@')) return null;
-	const match = /^([\w-]+)\s*:\s*([\s\S]+)$/.exec(text);
+	if (text === '') return null;
+	// Utilities and mixins brought into a rule say what it does, as a declaration would.
+	const match = /^(@apply|@include)\s+([\s\S]+)$/.exec(text) ?? (text.startsWith('@') ? null : /^([\w-]+)\s*:\s*([\s\S]+)$/.exec(text));
 	if (!match) return null;
 	return {
 		property: match[1].toLowerCase(),
 		value: match[2].replace(/\s+/g, ' ').trim(),
 		selector: selectors.join(' '),
-		line
+		// The selectors alone, without the @media, @supports or @layer around them.
+		scope: selectors.filter((each) => !each.startsWith('@')).join(' '),
+		line,
+		endLine
 	};
 }
 
 /**
  * The declarations of a piece of CSS (comments already blanked), each with the selectors of
- * the rules around it and the line it starts on, counted from 0.
+ * the rules around it and the lines it starts and ends on, counted from 0.
  */
 export function parseCss(text) {
 	const declarations = [];
@@ -63,7 +98,7 @@ export function parseCss(text) {
 		hasText = false;
 	};
 	const flush = () => {
-		const declaration = toDeclaration(chunk, selectors, chunkLine);
+		const declaration = toDeclaration(chunk, selectors, chunkLine, line);
 		if (declaration) declarations.push(declaration);
 		reset();
 	};

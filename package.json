@@ -1,6 +1,6 @@
 {
 	"name": "sveltier-skills",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"private": true,
 	"description": "Agent skills for designing, reviewing and animating Svelte 5 interfaces",
 	"license": "MIT",

@@ -6,13 +6,15 @@ Go through these for each page in scope, at 375px and at 1440px, in light and in
 
 - Within three seconds, is it clear what this page is and what to do on it?
 - Is exactly one element the most important on the screen? Does each task (a form, a dialog) have one filled button, and only one?
-- Are there at most three levels of text (heading, body, secondary), each clearly different in size or weight?
+- Are the levels of text few (heading, body, secondary, and captions at most), each clearly different in size or weight?
 - Does anything shout that should not: a coloured heading, a filled secondary button, an icon in the primary colour?
+- Is anything a person has to read set small and pale at once? Is most of the page below the size of body text?
+- Is the place where the task is finished (a summary, a detail pane, a form) easy to find, also while it is empty, and on the phone without scrolling past everything else?
 
 ## Character
 
 - Could this page belong to any product? Is the product named, and is the content the real thing (names, figures, the words of its trade) and not filler?
-- Does a long page vary its surfaces, or is every section the same box after the same gap?
+- Does a long landing page vary its surfaces, or is every section the same box after the same gap?
 
 ## Rhythm and alignment
 
@@ -25,17 +27,17 @@ Go through these for each page in scope, at 375px and at 1440px, in light and in
 ## Colour and depth
 
 - Is colour used for meaning (an action, a state) and not for decoration? Where there is a meaning (a destructive action, a status, the last places left), is it shown?
-- Can a list be scanned by its status labels, and are their words readable on their fill?
+- Can a list be scanned by its status labels: can two of them be told apart at a glance, and are their words readable on their fill?
 - In dark mode: is every surface dark, is the text readable, did any image, icon or shadow stay as it was in light?
 - Does body text have a contrast of at least 4.5 to 1 against its background, and large text 3 to 1? Check the muted and subtle text first.
 - Do shadows appear only on things that float? Is there one kind of corner per kind of thing?
 
 ## States
 
-- Do buttons, links, rows and fields respond to hover and to a press?
+- Do buttons, links, rows and fields respond to hover and to a press? Does a row or a card that can be chosen look it before the pointer is on it?
 - Does a disabled control look disabled, and say why where that is not obvious? Does an item that cannot be chosen (full, sold out, past) look different from the ones that can?
 - Is the selected row or card unmistakable, in dark too?
-- What does the page show while its data loads? With no data? When the request fails? Trigger each one if you can.
+- What does the page show while its data loads? With no data, or when a filter leaves nothing? When the request fails? Trigger each one if you can. A page that fetches nothing has no loading or error state to miss.
 - Does a form say which field is wrong, next to the field, in words?
 - After an action, does something confirm it happened?
 
@@ -49,7 +51,7 @@ Go through these for each page in scope, at 375px and at 1440px, in light and in
 
 - At 375px, does anything scroll sideways, overlap or get cut off? Look at code samples, long email addresses and placeholders.
 - Where a list sits beside its details on a wide screen, does the phone show one at a time, with a way back?
-- Are touch targets at least 44px tall and not packed against each other?
+- Are touch targets at least 44px each way and not packed against each other?
 - Does a wide table have a plan: a scroll area of its own, fewer columns, or a list?
 
 ## Keyboard and assistive technology
@@ -63,4 +65,4 @@ Go through these for each page in scope, at 375px and at 1440px, in light and in
 ## Motion
 
 - Does anything move that did not need to: content that animates in on load, hover effects that shift the layout?
-- Is every animation short (under about 400ms) and does it stop when the system asks for reduced motion?
+- Is every animation short (an everyday one no longer than the app's `--duration-slow`, about 400ms) and does movement stop when the system asks for reduced motion?

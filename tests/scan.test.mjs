@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { blocks, scanFile, scanProject, formatReport } from '../skills/svelte-ui-review/scripts/scan.mjs';
+import { withoutFallbacks } from '../skills/svelte-ui-review/scripts/rules.mjs';
 
 /** The rule ids found in one file's text. */
 function rules(name, text, options) {
@@ -140,7 +141,7 @@ test('skips a line marked design-ignore, and the line below one', () => {
 
 test('reports an app with no dark mode and motion with no reduced-motion handling', () => {
 	const dir = project({
-		'src/routes/+page.svelte': '<div class="box"></div>\n<style>\n\t.box { transition: opacity 200ms; }\n</style>\n'
+		'src/routes/+page.svelte': '<div class="box"></div>\n<style>\n\t.box { transition: transform 200ms; }\n</style>\n'
 	});
 	try {
 		const found = scanProject(join(dir, 'src')).findings.map((finding) => finding.rule);
@@ -309,7 +310,18 @@ test('takes time in proportion to the length of a line of digits, tags, comments
 		['A.svelte', `<p ${' style:a={"'.repeat(SIZE / 11)}\n`],
 		['A.svelte', `<div class="${'bg-[#fff] '.repeat(SIZE / 10)}">x</div>\n`],
 		['app.css', `.a { color: ${'url('.repeat(SIZE / 4)} }\n`],
-		['app.css', `.a { color: red; } ${'/*'.repeat(SIZE / 2)}\n`]
+		['app.css', `.a { color: red; } ${'/*'.repeat(SIZE / 2)}\n`],
+		['app.css', `.a { color: ${'var('.repeat(SIZE / 4)}; }\n`],
+		['app.css', `.a { color: ${'rgb('.repeat(SIZE / 4)}; }\n`],
+		['app.css', `.a { padding: ${'calc('.repeat(SIZE / 5)}; }\n`],
+		['app.css', `.a { transition: ${'opacity 1s, '.repeat(SIZE / 12)}; }\n`],
+		['A.svelte', `<p>${'outline-none '.repeat(SIZE / 13)}</p>\n`],
+		['A.svelte', `<p>${'svelte-ignore '.repeat(SIZE / 14)}</p>\n`],
+		['A.svelte', `<style lang="scss">\n${'// a '.repeat(SIZE / 5)}\n</style>\n`],
+		['A.svelte', `<style lang="scss">\n${'a /* b */ // c\n'.repeat(SIZE / 15)}</style>\n`],
+		['app.css', `.a /*${' '.repeat(SIZE)}*/ .b:focus { color: var(--x); }\n.c { outline: none; }\n`],
+		['app.css', '.a { outline: none; }\n.b:focus { color: var(--x); }\n'.repeat(SIZE / 50)],
+		['app.css', Array.from({ length: SIZE / 50 }, (_, n) => `.a${n} { outline: none; }\n.b${n}:focus { color: var(--x); }\n`).join('')]
 	];
 	const started = performance.now();
 
@@ -419,7 +431,7 @@ test('finds reduced-motion handling in a script module', () => {
 test('reports motion started by a transition directive when nothing handles reduced motion', () => {
 	const dir = project({
 		'src/app.css': ':root { color-scheme: light dark; }\n',
-		'src/routes/+page.svelte': '<p transition:fade>a</p>\n'
+		'src/routes/+page.svelte': '<p transition:fly>a</p>\n'
 	});
 	try {
 		assert.deepEqual(
@@ -474,4 +486,348 @@ test('exits with 2 for a folder that does not exist', () => {
 
 	assert.equal(run.status, 2);
 	assert.match(run.stderr, /is not a folder/);
+});
+
+/** The rule ids a whole app gives, from files written to a folder for the test. */
+function appRules(files) {
+	const dir = project(files);
+	try {
+		return scanProject(join(dir, 'src'), dir).findings.map((finding) => finding.rule);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+const DARK = ':root { color-scheme: light dark; }\n';
+
+test('accepts a literal that is only the fallback of a variable', () => {
+	assert.deepEqual(rules('a.css', '.a { color: var(--muted, #9aa4b2); border: 1px solid var(--border, var(--line, #30363d)); }'), []);
+	assert.deepEqual(rules('a.css', '.a { padding: var(--space-4, 1rem); }'), []);
+	assert.deepEqual(rules('a.svelte', '<p style="color: var(--text-muted, var(--text-3, #888))">a</p>'), []);
+	assert.equal(withoutFallbacks('var(--a, rgb(0 0 0 / 0.5)) 1px var(--b)'), 'var(--a) 1px var(--b)');
+});
+
+test('still reports a literal beside a variable, and a variable with no closing bracket', () => {
+	assert.deepEqual(rules('a.css', '.a { border: 1px solid var(--border, #333); color: #fff; }'), ['color-literal']);
+	assert.deepEqual(rules('a.css', '.a { padding: var(--space-8) 12px; }'), ['space-literal']);
+	assert.deepEqual(rules('a.css', '.a { color: var(--x, #fff'), []);
+});
+
+test('accepts a colour function that works from a variable, and reports one given numbers', () => {
+	const derived = '.a { color: hsl(var(--primary)); background: rgb(var(--bg-rgb) / 0.5); border-color: oklch(from currentColor l c h / 0.5); }';
+
+	assert.deepEqual(rules('a.css', derived), []);
+	assert.deepEqual(rules('a.svelte', '<div class="bg-[hsl(var(--primary))]"></div>'), []);
+	assert.deepEqual(rules('a.css', '.a { color: RGB(0, 0, 0); }'), ['color-literal']);
+	assert.deepEqual(rules('a.css', '.a { color: color(display-p3 1 0 0); }'), ['color-literal']);
+	assert.deepEqual(rules('a.css', '.a { background: color-mix(in oklch, var(--a) 50%, rgb(0 0 0)); }'), ['color-literal']);
+});
+
+test('does not read the alpha of a mask, the text of content or a registered default as paint', () => {
+	assert.deepEqual(rules('a.css', '.a { mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); }'), []);
+	assert.deepEqual(rules('a.css', '.a { -webkit-mask: linear-gradient(#000, transparent); }'), []);
+	assert.deepEqual(rules('a.css', '.a::before { content: "#fff"; }'), []);
+	assert.deepEqual(rules('a.css', '@property --x { syntax: "<color>"; inherits: true; initial-value: #fff; }'), []);
+});
+
+test('reports colour names in any case, and in the properties that take a colour', () => {
+	assert.deepEqual(rules('a.css', '.a { color: White; }'), ['color-literal']);
+	assert.deepEqual(rules('a.css', '.a { color: tomato; }'), ['color-literal']);
+	assert.deepEqual(rules('a.css', '.a { text-decoration-color: navy; }'), ['color-literal']);
+	assert.deepEqual(rules('a.css', '.a { filter: drop-shadow(0 1px 2px black); }'), ['color-literal']);
+	assert.deepEqual(rules('a.css', '.a { font-family: Gold, serif; grid-area: red; }'), []);
+});
+
+test('reports SVG paint and style directives given a name or a function, and only their own value', () => {
+	assert.deepEqual(rules('a.svelte', '<path fill="red" />'), ['color-literal']);
+	assert.deepEqual(rules('a.svelte', '<path stroke="rgb(0 0 0)" />'), ['color-literal']);
+	assert.deepEqual(rules('a.svelte', '<p style:color="red">a</p>'), ['color-literal']);
+	assert.deepEqual(rules('a.svelte', "<p style:color={dark ? 'white' : 'black'}>a</p>"), ['color-literal']);
+	assert.deepEqual(rules('a.svelte', "<p style=\"color: {active ? '#fff' : '#333'}\">a</p>"), ['color-literal']);
+	assert.deepEqual(rules('a.svelte', '<a style:opacity={o} href="#add">a</a>'), []);
+	assert.deepEqual(rules('a.svelte', '<div style:width="{w}px" title="Issue #123"></div>'), []);
+	assert.deepEqual(rules('a.svelte', '<div data-color="#fff" data-style="color: #fff"></div>'), []);
+	assert.deepEqual(rules('a.svelte', '<Button color="red" fill="none" />'), []);
+});
+
+test('leaves alone space worked out from a variable, and lengths below zero', () => {
+	assert.deepEqual(rules('a.css', '.a { padding: max(1.5rem, var(--height) * 0.5); margin: calc(var(--space-8) + 2px); }'), []);
+	assert.deepEqual(rules('a.css', '.a { margin: -17rem 0 0 -17rem; margin-block-end: -2px; }'), []);
+	assert.deepEqual(rules('a.css', '.a { padding: calc(8px + 4px); }'), ['space-literal']);
+	assert.deepEqual(rules('a.css', '.a { grid-gap: 12px; }'), ['space-literal']);
+});
+
+test('reads which properties a transition names', () => {
+	assert.deepEqual(rules('a.css', '.a { transition: 0.3s; }'), ['transition-all']);
+	assert.deepEqual(rules('a.css', '.a { transition: .2s ease-in-out; }'), ['transition-all']);
+	assert.deepEqual(rules('a.css', '.a { transition: opacity 0.2s, all 1s; }'), ['transition-all']);
+	assert.deepEqual(rules('a.css', '.a { transition: var(--transition-all); }'), []);
+	assert.deepEqual(rules('a.css', '.a { transition: opacity var(--duration-all) var(--ease); }'), []);
+	assert.deepEqual(rules('a.css', '.a { transition: none; }'), []);
+	assert.deepEqual(rules('a.css', '.a { transition: inline-size 0.2s, inset-inline-start 0.2s; }'), ['layout-animation']);
+	assert.deepEqual(rules('a.css', '.a { transition: opacity var(--padding-time); }'), []);
+});
+
+test('counts gradient text once, also when only the prefixed property is written', () => {
+	assert.deepEqual(rules('a.css', '.a {\n\t-webkit-background-clip: text;\n\tbackground-clip: text;\n}'), ['gradient-text']);
+	assert.deepEqual(rules('a.css', '.a { -webkit-background-clip: text; }'), ['gradient-text']);
+	assert.deepEqual(rules('a.svelte', '<h1 class="bg-clip-text text-transparent">a</h1>'), ['gradient-text']);
+});
+
+test('notes a start bar drawn with an inset shadow or a utility, and leaves a quotation alone', () => {
+	assert.deepEqual(rules('a.css', '.a { box-shadow: inset 3px 0 0 var(--accent); }'), ['start-bar']);
+	assert.deepEqual(rules('a.css', '.a { box-shadow: inset 0 1px 0 var(--line); }'), []);
+	assert.deepEqual(rules('a.svelte', '<div class="border-l-4 pl-4">a</div>'), ['start-bar']);
+	assert.deepEqual(rules('a.css', 'blockquote { border-inline-start: 4px solid var(--line); }'), []);
+});
+
+test('reads more of Svelte 4: legacy globals, special elements, let: and events with any name', () => {
+	const found = (text) => rules('a.svelte', text);
+
+	assert.deepEqual(found('<script>\n\tconst rest = $$restProps;\n</script>'), ['svelte4-syntax']);
+	assert.deepEqual(found('<svelte:component this={Thing} />'), ['svelte4-syntax']);
+	assert.deepEqual(found('<List let:item>{item}</List>'), ['svelte4-syntax']);
+	assert.deepEqual(found('<Modal on:close-modal={close} />'), ['svelte4-syntax']);
+	assert.deepEqual(found('<script>\n\t$:y = x * 2;\n</script>'), ['svelte4-syntax']);
+	assert.deepEqual(found('<button\n\ton:click\n>a</button>'), ['svelte4-syntax']);
+	assert.deepEqual(found('<p>In Svelte 4 you wrote on:click and now onclick.</p>'), []);
+	assert.deepEqual(found('<p>Carry on: there is more below.</p>'), []);
+});
+
+test('finds the Svelte version from a folder deep inside the app', () => {
+	const dir = project({
+		'package.json': '{ "devDependencies": { "svelte": "^4.2.0" } }',
+		'src/routes/a/b/c/d/e/f/+page.svelte': '<script>\n\texport let name;\n</script>\n<p>{name}</p>\n'
+	});
+	try {
+		const deep = join(dir, 'src', 'routes', 'a', 'b', 'c', 'd', 'e', 'f');
+
+		assert.deepEqual(scanProject(deep).findings.filter((finding) => finding.rule === 'svelte4-syntax'), []);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('reports an outline removed where the focus rule shows nothing, and other ways to remove it', () => {
+	assert.deepEqual(rules('a.css', 'button:focus { outline: none; box-shadow: none; }'), ['focus-hidden']);
+	assert.deepEqual(rules('a.css', 'button { outline-width: 0; }'), ['focus-hidden']);
+	assert.deepEqual(rules('a.svelte', '<input class="focus:outline-none focus:ring-0 focus:border-transparent" />'), ['focus-hidden']);
+	assert.deepEqual(rules('a.svelte', '<input class="outline-hidden" />'), ['focus-hidden']);
+});
+
+test('accepts the rule that takes the ring from the mouse only, and a class named in a sentence', () => {
+	assert.deepEqual(rules('a.css', 'button:focus:not(:focus-visible) { outline: none; }'), []);
+	assert.deepEqual(rules('a.css', '.a { outline: 2px solid transparent; }'), []);
+	assert.deepEqual(rules('a.svelte', '<p>Do not use <code>outline-none</code> without a ring.</p>'), []);
+	assert.deepEqual(rules('a.svelte', '<input class="outline-none focus-visible:ring-2" />'), []);
+});
+
+test('a design-ignore comment covers its own declaration, or the next one when it stands alone', () => {
+	const beside = '.a {\n\tcolor: #fff; /* design-ignore: brand */\n\tbackground: #000;\n}';
+	const above = '.a {\n\t/* design-ignore: brand */\n\tcolor: #fff;\n\tbackground: #000;\n}';
+	const wrapped = '.b {\n\tbox-shadow:\n\t\t/* design-ignore */\n\t\t0 1px 2px #000;\n}';
+
+	assert.deepEqual(scanFile('a.css', beside).map((finding) => finding.line), [3]);
+	assert.deepEqual(scanFile('a.css', above).map((finding) => finding.line), [4]);
+	assert.deepEqual(scanFile('a.css', wrapped), []);
+});
+
+test('does not count a fade or a change of colour as motion', () => {
+	const page = (css) => ({ 'src/app.css': DARK, 'src/routes/+page.svelte': `<p class="a">a</p>\n<style>\n\t.a { ${css} }\n</style>\n` });
+
+	assert.deepEqual(appRules(page('transition: background-color 150ms, border-color 150ms;')), []);
+	assert.deepEqual(appRules(page('transition: filter 150ms, opacity 150ms;')), []);
+	assert.deepEqual(appRules({ 'src/app.css': DARK, 'src/routes/+page.svelte': '<p transition:fade>a</p>\n' }), []);
+	assert.deepEqual(appRules(page('transition: transform 150ms;')), ['no-reduced-motion']);
+	assert.deepEqual(appRules(page('transition: 150ms;')), ['transition-all', 'no-reduced-motion']);
+	assert.deepEqual(appRules(page('animation: spin 1s linear infinite;')), ['no-reduced-motion']);
+});
+
+test('counts motion from utility classes and from a spring or a tween', () => {
+	assert.deepEqual(appRules({ 'src/app.css': DARK, 'src/routes/+page.svelte': '<i class="animate-spin"></i>\n' }), ['no-reduced-motion']);
+	assert.deepEqual(
+		appRules({ 'src/app.css': DARK, 'src/routes/+page.svelte': "<script>\n\timport { Tween } from 'svelte/motion';\n\tconst shown = new Tween(0);\n</script>\n" }),
+		['no-reduced-motion']
+	);
+});
+
+test('reads dark mode from more than one convention, and not from a light-only media query', () => {
+	const css = (text) => appRules({ 'src/app.css': text });
+
+	assert.deepEqual(css('[data-mode="dark"] { --bg: var(--ink); }'), []);
+	assert.deepEqual(css('.theme-dark { --bg: var(--ink); }'), []);
+	assert.deepEqual(css(':root { --bg: light-dark(var(--paper), var(--ink)); }'), []);
+	assert.deepEqual(css('@media (prefers-color-scheme: light) { :root { --bg: var(--paper); } }'), ['no-dark-mode']);
+});
+
+test('reads a style block written in Sass past its line comments', () => {
+	const sass = "<style lang=\"scss\">\n\t.a {\n\t\t// don't change this\n\t\tcolor: #fff;\n\t\tbackground: url(https://example.com/a.png);\n\t}\n\t.b { color: #222; } // dark\n</style>";
+
+	assert.deepEqual(scanFile('a.svelte', sass).map((finding) => finding.line), [4, 7]);
+});
+
+test('lists Sass and Less files as not read, and still reads their dark mode', () => {
+	const dir = project({ 'src/app.scss': '.dark { color: #fff; }\n', 'src/routes/+page.svelte': '<p>a</p>\n' });
+	try {
+		const result = scanProject(join(dir, 'src'), dir);
+
+		assert.deepEqual(result.findings, []);
+		assert.deepEqual(result.skipped.map(({ file }) => file), ['src/app.scss']);
+		assert.equal(result.files, 1);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('notes an emoji used as an icon in a script, and an ignored warning that is not the first code', () => {
+	assert.deepEqual(rules('a.svelte', "<script>\n\tconst MEDALS = { 1: '\u{1F947}' };\n</script>"), ['emoji-icon']);
+	assert.deepEqual(rules('a.svelte', '<!-- svelte-ignore state_referenced_locally, a11y_autofocus -->\n<input autofocus />'), ['a11y-ignored']);
+});
+
+test('scans several folders as one app', () => {
+	const dir = project({ 'src/routes/+page.svelte': '<p style="color: #fff">a</p>\n', 'src/lib/app.css': `${DARK}.a { color: #000; }\n` });
+	try {
+		const result = scanProject([join(dir, 'src', 'routes'), join(dir, 'src', 'lib')], dir);
+
+		assert.deepEqual(result.findings.map((finding) => finding.file), ['src/routes/+page.svelte', 'src/lib/app.css']);
+		assert.equal(result.files, 2);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('takes a file with more findings than a call can spread', () => {
+	const dir = project({ 'src/app.css': `${DARK}${'.a{color:#fff}\n'.repeat(140_000)}` });
+	try {
+		assert.equal(scanProject(join(dir, 'src')).findings.length, 140_000);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('prints its usage for --help, and refuses an option it does not know', () => {
+	const scan = fileURLToPath(new URL('../skills/svelte-ui-review/scripts/scan.mjs', import.meta.url));
+	const help = spawnSync(process.execPath, [scan, '--help'], { encoding: 'utf8' });
+	const typo = spawnSync(process.execPath, [scan, '--jsno'], { encoding: 'utf8' });
+
+	assert.equal(help.status, 0);
+	assert.match(help.stdout, /^Usage: /);
+	assert.equal(typo.status, 2);
+	assert.match(typo.stderr, /--jsno is not an option/);
+});
+
+test('ties a removed outline to the rule that draws focus for the same element', () => {
+	const unrelated = '.field { outline: none; }\n.other:focus-visible { outline: 2px solid var(--ring); }';
+	const same = '.field { outline: none; }\n.field:focus-visible { box-shadow: 0 0 0 2px var(--ring); }';
+	const group = '.control { outline: none; }\n.box:focus-within::after { opacity: 1; }';
+	const everything = '@media (hover: hover) { .field { outline: none; } }\n:focus-visible { outline: 2px solid var(--ring); }';
+	const nested = '.field {\n\toutline: none;\n\t&:focus-visible { outline: 2px solid var(--ring); }\n}';
+
+	assert.deepEqual(rules('a.css', unrelated), ['focus-hidden']);
+	assert.deepEqual(rules('a.css', same), []);
+	assert.deepEqual(rules('a.css', group), []);
+	assert.deepEqual(rules('a.css', everything), []);
+	assert.deepEqual(rules('a.css', nested), []);
+	assert.deepEqual(rules('a.css', '.field:not(:focus-visible) { outline: none; }'), []);
+});
+
+test('reads a transition through nested brackets, and a colour function by where its channels come from', () => {
+	assert.deepEqual(rules('a.css', '.a { transition: 0.2s cubic-bezier(0.2, 0, 0, 1); }'), ['transition-all']);
+	assert.deepEqual(rules('a.css', '.a { transition: opacity 0.2s var(--ease, cubic-bezier(0.2, 0, 0, 1)), transform 0.2s steps(4, end); }'), []);
+	assert.deepEqual(rules('a.css', '.a { transition: inherit; }'), []);
+	assert.deepEqual(rules('a.css', '.a { color: rgb(0 0 0 / var(--alpha)); }'), ['color-literal']);
+	assert.deepEqual(rules('a.css', '.a { color: hsl(var(--h) var(--s) var(--l) / 0.5); }'), []);
+});
+
+test('does not take a class or a token that only has dark in its name for dark mode', () => {
+	const css = (text) => appRules({ 'src/app.css': text });
+
+	assert.deepEqual(css('.btn-dark { background: var(--ink); }\n:root { --shadow-dark: var(--ink); }'), ['no-dark-mode']);
+	assert.deepEqual(css('.dark-mode .card { background: var(--ink); }'), []);
+	assert.deepEqual(appRules({ 'src/app.css': '.a { color: var(--ink); }', 'src/theme.js': "document.documentElement.classList.toggle('dark');\n" }), []);
+});
+
+test('leaves folders that start with a dot alone, and lists a file that is not UTF-8', () => {
+	const dir = project({
+		'package.json': '{}',
+		'.tools/skills/tokens.css': ':root { color-scheme: light dark; }\n.a { color: #fff; }\n',
+		'src/app.css': '.a { color: var(--ink); }\n',
+		'src/old.css': Buffer.from('\ufeff.a { color: #fff; }\n', 'utf16le')
+	});
+	try {
+		const result = scanProject(dir, dir);
+
+		assert.deepEqual(result.findings.map((finding) => finding.rule), ['no-dark-mode']);
+		assert.deepEqual(result.skipped, [{ file: 'src/old.css', reason: 'not UTF-8 text' }]);
+		assert.equal(result.files, 1);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('takes a rule on every element as drawing focus for the file', () => {
+	const removal = '.field { outline: none; }\n';
+
+	for (const rule of ['*:focus-visible', 'html :focus-visible', ':where(:focus-visible)', ':root :focus-visible', 'a, :focus-visible']) {
+		assert.deepEqual(rules('a.css', `${removal}${rule} { outline: 2px solid var(--ring); }`), [], rule);
+	}
+	assert.deepEqual(rules('a.svelte', `<style>\n${removal}:global(:focus-visible) { outline: 2px solid var(--ring); }\n</style>`), []);
+});
+
+test('compares whole selectors when it ties a removed outline to a focus rule', () => {
+	const ring = '{ outline: 2px solid var(--ring); }';
+
+	assert.deepEqual(rules('a.css', `a, button { outline: none; }\nbutton:focus-visible, a:focus-visible ${ring}`), []);
+	assert.deepEqual(rules('a.css', `.search input { outline: none; }\n.search:has(input:focus-visible) ${ring}`), []);
+	assert.deepEqual(rules('a.css', `.btn { outline: none; }\n.btn:focus-visible:not(:disabled) ${ring}`), []);
+	assert.deepEqual(rules('a.css', `.menu .item { outline: none; }\n.menu:focus-visible ${ring}`), []);
+	assert.deepEqual(rules('a.css', `.item { outline: none; }\n.item:focus-visible > .row ${ring}`), []);
+	assert.deepEqual(rules('a.css', `@media (forced-colors: none) { .bar:focus-visible { outline: none; } }\n.bar:focus-visible::after { opacity: 1; }`), []);
+	assert.deepEqual(rules('a.css', `.btn { outline: none; }\n.btn-primary:focus-visible ${ring}`), ['focus-hidden']);
+	assert.deepEqual(rules('a.css', `a, button, input { outline: none; }\nbutton:focus-visible ${ring}`), ['focus-hidden']);
+});
+
+test('reads utilities and mixins brought into a rule', () => {
+	assert.deepEqual(rules('a.css', '.a { outline: none; }\n.a:focus-visible { @apply ring-2; }'), []);
+	assert.deepEqual(rules('a.svelte', '<style lang="scss">\n.a { outline: none; &:focus-visible { @include focus-ring; } }\n</style>'), []);
+	assert.deepEqual(rules('a.css', '.a { @apply outline-none; }'), ['focus-hidden']);
+	assert.deepEqual(rules('a.css', '@import "tailwindcss";\n@layer base { .a { @apply bg-[#fff]; } }'), ['color-literal']);
+});
+
+test('reads a Sass style block with both kinds of comment', () => {
+	const mixed = '<style lang="scss">\n/* see // old */\n.a { color: #fff; }\n.b { margin: 0; } /* end */\n// a /* that opens nothing\n.c { color: #000; }\n</style>';
+
+	assert.deepEqual(scanFile('a.svelte', mixed).map((finding) => finding.line), [3, 6]);
+});
+
+test('does not take a variable named after a colour, or a helper named after one, for a colour', () => {
+	assert.deepEqual(rules('a.svelte', '<p style:color={colors.red}>a</p>'), []);
+	assert.deepEqual(rules('a.svelte', '<p style:color={red}>a</p>'), []);
+	assert.deepEqual(rules('a.svelte', '<p style="color: {palette.green}">a</p>'), []);
+	assert.deepEqual(rules('a.svelte', '<style lang="scss">\n.a { color: $red; background: colors.$blue; border-color: theme-color("primary"); }\n</style>'), []);
+	assert.deepEqual(rules('a.css', '.a { color: theme(colors.red.500); }'), []);
+	assert.deepEqual(rules('a.svelte', "<p style:color={on ? 'red' : colors.ink}>a</p>"), ['color-literal']);
+});
+
+test('reads a transition marked important, and words about Svelte 4 as words', () => {
+	assert.deepEqual(rules('a.css', '.a { transition: 0.2s !important; }'), ['transition-all']);
+	assert.deepEqual(rules('a.css', '.a { transition: opacity 0.2s !important; }'), []);
+	assert.deepEqual(rules('a.svelte', '<script>\n\t// replaces $$restProps from the old version\n\tlet { ...rest } = $props();\n</script>'), []);
+	assert.deepEqual(rules('a.svelte', '<p>The <code>$$props</code> object is gone.</p>'), []);
+	assert.deepEqual(rules('a.svelte', '<div {...$$restProps}></div>'), ['svelte4-syntax']);
+	assert.deepEqual(rules('a.svelte', "<script>\n\t// \u2705 checked\n\tconst url = 'https://example.com';\n</script>"), []);
+	assert.deepEqual(rules('a.svelte', '<script module>\n\texport let count = 0;\n</script>'), []);
+	assert.deepEqual(rules('a.svelte', '<script>\n\texport let count = 0;\n</script>'), ['svelte4-syntax']);
+});
+
+test('reads a sentence with an apostrophe as a sentence, and an end bar as no start bar', () => {
+	assert.deepEqual(rules('a.svelte', "<p>Don't use outline-none here.</p>"), []);
+	assert.deepEqual(rules('a.svelte', "<input class={on ? 'outline-none' : ''} />"), ['focus-hidden']);
+	assert.deepEqual(rules('a.css', '.a { box-shadow: inset -3px 0 0 var(--accent); }'), []);
+	assert.deepEqual(rules('a.svelte', '<blockquote class="border-l-4 pl-4">a</blockquote>'), []);
+});
+
+test('does not take a variant called dark for dark mode', () => {
+	assert.deepEqual(appRules({ 'src/app.css': '.a { color: var(--ink); }', 'src/routes/+page.svelte': '<Button variant="dark">a</Button>\n' }), ['no-dark-mode']);
+	assert.deepEqual(appRules({ 'src/app.css': '.a { color: var(--ink); }', 'src/theme.js': "export const next = (theme) => (theme === 'dark' ? 'light' : 'dark');\n" }), []);
 });

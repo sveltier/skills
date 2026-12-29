@@ -1,49 +1,67 @@
 # Motion recipes for Svelte 5
 
-Each recipe is complete and uses the motion tokens (`--duration-fast`, `--duration-normal`, `--duration-slow`, `--ease`). Without tokens, replace them with 144ms, 233ms, 377ms and `cubic-bezier(0.236, 1, 0.382, 1)`.
+Each recipe is complete and reads the app's motion tokens (`--duration-fast`, `--duration-normal`, `--duration-slow`, `--ease`). In an app without them, `motion.js` falls back to 144ms, 233ms and 377ms; in CSS, write those and `cubic-bezier(0.236, 1, 0.382, 1)` for the ease.
+
+The recipes also read space, colour and radius tokens of the `svelte-design` skill. In an app with a system of its own, write the app's token for the same job: a variable the app does not define gives a control with no size or no colour, and no error.
 
 The recipes need Svelte 5.20 or later: `prefersReducedMotion` came in 5.7, `Spring` and `Tween` in 5.8, `$props.id()` in 5.20.
 
 ## The shared transitions: `motion.js`
 
-Svelte's built-in transitions take a duration in milliseconds and know nothing about the app's tokens or about reduced motion. Put these two in `src/lib/motion.js` and use them everywhere instead of `fly` and `scale`. The recipes import the file as `#lib/motion.js`, the alias of SvelteKit 3; a SvelteKit 2 app writes `$lib/motion.js`, and an app without SvelteKit a relative path.
+Svelte's built-in transitions take a duration in milliseconds and know nothing about the app's tokens or about reduced motion. Put this file in `src/lib/motion.js`. Use `rise` and `pop` instead of `fly` and `scale`, and `duration` wherever Svelte wants milliseconds. The recipes import the file as `#lib/motion.js`, which works when `package.json` has `#lib/*` under `imports` (a new SvelteKit 3 app); a SvelteKit 2 app writes `$lib/motion.js`, and any other app a relative path.
+
+`rise` and `pop` leave one step faster than they enter. Written as `transition:pop`, an element that is closed while it is still opening turns round from where it is; `in:pop out:pop` would jump to full size first.
 
 ```js
 import { cubicOut } from 'svelte/easing';
 import { prefersReducedMotion } from 'svelte/motion';
 
 const FALLBACK = { fast: 144, normal: 233, slow: 377 };
+/** Leaving is one step faster than entering. */
+const FASTER = { fast: 'fast', normal: 'fast', slow: 'normal' };
 
 /**
- * The duration token of the app in milliseconds, read where the element is.
- * A production build may rewrite 233ms as .233s, so both units are read.
+ * A duration token of the app in milliseconds, read on the element or, without one, on the page.
+ * A production build may rewrite 233ms as .233s, so both units are read. On the server, and in
+ * an app without the tokens, it is the fallback.
  */
-function duration(node, speed) {
-	const token = getComputedStyle(node).getPropertyValue(`--duration-${speed}`).trim();
+export function duration(speed = 'normal', node) {
+	if (typeof getComputedStyle !== 'function') return FALLBACK[speed];
+	const token = getComputedStyle(node ?? document.documentElement).getPropertyValue(`--duration-${speed}`).trim();
 	const match = /^([\d.]+)(ms|s)$/.exec(token);
 	if (!match) return FALLBACK[speed];
 	return Number(match[1]) * (match[2] === 's' ? 1000 : 1);
 }
 
+/** How long a transition takes in one direction. With reduced motion it is a short fade. */
+function timing(node, speed, direction) {
+	if (prefersReducedMotion.current) return FALLBACK.fast;
+	return duration(direction === 'out' ? FASTER[speed] : speed, node);
+}
+
 /** Fades in while rising a few pixels. With reduced motion it only fades. */
 export function rise(node, { speed = 'normal', distance = 8, delay = 0 } = {}) {
-	const still = prefersReducedMotion.current;
-	return {
-		delay,
-		duration: still ? FALLBACK.fast : duration(node, speed),
-		easing: cubicOut,
-		css: (t, u) => `opacity: ${t}; transform: translateY(${still ? 0 : u * distance}px)`
+	return ({ direction }) => {
+		const still = prefersReducedMotion.current;
+		return {
+			delay,
+			duration: timing(node, speed, direction),
+			easing: cubicOut,
+			css: (t, u) => `opacity: ${t}; transform: translateY(${still ? 0 : u * distance}px)`
+		};
 	};
 }
 
 /** Fades in while growing from 96%, for things that open from a control. */
 export function pop(node, { speed = 'normal', from = 0.96, delay = 0 } = {}) {
-	const still = prefersReducedMotion.current;
-	return {
-		delay,
-		duration: still ? FALLBACK.fast : duration(node, speed),
-		easing: cubicOut,
-		css: (t) => `opacity: ${t}; transform: scale(${still ? 1 : from + (1 - from) * t})`
+	return ({ direction }) => {
+		const still = prefersReducedMotion.current;
+		return {
+			delay,
+			duration: timing(node, speed, direction),
+			easing: cubicOut,
+			css: (t) => `opacity: ${t}; transform: scale(${still ? 1 : from + (1 - from) * t})`
+		};
 	};
 }
 ```
@@ -73,7 +91,7 @@ A state of an element that stays on the page is a CSS transition. It can be inte
 
 ## A menu or popover that opens from its button
 
-It grows from the corner nearest the button (`transform-origin`), and leaves faster than it came. Escape and a press outside close it, and focus goes back to the button when it closes from the keyboard or from a choice.
+It grows from the corner nearest the button (`transform-origin`), and leaves faster than it came. `transition:` lets it turn round when it is closed while still opening. Escape and a press outside close it, and focus goes back to the button when it closes from the keyboard or from a choice.
 
 ```svelte
 <script>
@@ -103,7 +121,7 @@ It grows from the corner nearest the button (`transform-origin`), and leaves fas
 	<button type="button" bind:this={trigger} aria-expanded={open} onclick={() => (open = !open)}>Options</button>
 
 	{#if open}
-		<div class="menu" in:pop out:pop={{ speed: 'fast' }}>
+		<div class="menu" transition:pop>
 			<button type="button" onclick={close}>Rename</button>
 			<button type="button" onclick={close}>Duplicate</button>
 		</div>
@@ -122,6 +140,9 @@ It grows from the corner nearest the button (`transform-origin`), and leaves fas
 		display: grid;
 		transform-origin: top left;
 	}
+	:global([dir='rtl']) .menu {
+		transform-origin: top right;
+	}
 </style>
 ```
 
@@ -129,7 +150,9 @@ This is a disclosure: plain buttons, reached with Tab. Give it `role="menu"` onl
 
 ## A dialog
 
-A large surface takes `--duration-slow` to arrive and leaves faster, and its backdrop fades with it. The native `<dialog>` gives the focus trap, Escape and the return of focus to the button that opened it, as long as it is closed with `close()`. So the dialog stays in the page, and CSS animates it: `@starting-style` is where it enters from, and `allow-discrete` keeps it displayed while it leaves. A browser without those opens and closes it at once, which is fine.
+A large surface takes `--duration-slow` to arrive and leaves one step faster, and its backdrop fades with it. The native `<dialog>` gives the focus trap, Escape and the return of focus to the button that opened it, as long as it closes itself (`close()`, Escape or a `method="dialog"` form) and is not removed from the page. So the dialog stays in the page, and CSS animates it: `@starting-style` is where it enters from, and `allow-discrete` on `overlay` and `display` keeps it shown while it leaves.
+
+Chromium animates both ways. Firefox and Safari animate the entrance and close at once, because they do not transition `overlay` yet. That is fine: do not add script to force an exit there.
 
 ```svelte
 <script>
@@ -153,10 +176,10 @@ A large surface takes `--duration-slow` to arrive and leaves faster, and its bac
 	dialog::backdrop {
 		opacity: 0;
 		transition:
-			opacity var(--duration-fast) var(--ease),
-			transform var(--duration-fast) var(--ease),
-			overlay var(--duration-fast) allow-discrete,
-			display var(--duration-fast) allow-discrete;
+			opacity var(--duration-normal) var(--ease),
+			transform var(--duration-normal) var(--ease),
+			overlay var(--duration-normal) allow-discrete,
+			display var(--duration-normal) allow-discrete;
 	}
 	dialog[open],
 	dialog[open]::backdrop {
@@ -191,25 +214,25 @@ A large surface takes `--duration-slow` to arrive and leaves faster, and its bac
 </style>
 ```
 
-Do not wrap a `<dialog>` in `{#if}`: a modal dialog that is removed without `close()` leaves focus on nothing.
+Do not wrap a `<dialog>` in `{#if}`: a modal dialog that is removed from the page while open leaves focus on nothing.
 
 ## A list that adds, removes and reorders
 
-`animate:flip` moves the items that stay; `in:` and `out:` handle the one that arrives or leaves. The key in the `{#each}` is required.
+`animate:flip` moves every item whose place changes, also when another item arrives or leaves; `in:` and `out:` handle the one that arrives or leaves. The key in the `{#each}` is required.
 
 ```svelte
 <script>
 	import { flip } from 'svelte/animate';
 	import { fade } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { rise } from '#lib/motion.js';
+	import { duration, rise } from '#lib/motion.js';
 
 	let { items, onremove } = $props();
 </script>
 
 <ul>
 	{#each items as item (item.id)}
-		<li animate:flip={{ duration: prefersReducedMotion.current ? 0 : 233 }} in:rise out:fade={{ duration: 144 }}>
+		<li animate:flip={{ duration: prefersReducedMotion.current ? 0 : duration('normal') }} in:rise out:fade={{ duration: duration('fast') }}>
 			{item.name}
 			<button type="button" aria-label={`Remove ${item.name}`} onclick={() => onremove(item.id)}>Remove</button>
 		</li>
@@ -242,7 +265,7 @@ The delay grows by 34ms an item and stops growing after the fifth. Use it for a 
 {/if}
 ```
 
-`|global` is needed here: the links are inside an `{#each}`, and it is the outer `{#if}` that adds them.
+`|global` is needed here: the links are inside an `{#each}`, and it is the outer `{#if}` that adds them. Render the group closed at first: in an app that is not rendered on the server, a `|global` transition also plays when the page loads.
 
 ## A number that counts to its new value
 
@@ -252,11 +275,12 @@ The delay grows by 34ms an item and stops growing after the fifth. Use it for a 
 <script>
 	import { cubicOut } from 'svelte/easing';
 	import { Tween, prefersReducedMotion } from 'svelte/motion';
+	import { duration } from '#lib/motion.js';
 
 	let { value } = $props();
 
 	const shown = Tween.of(() => value, {
-		duration: prefersReducedMotion.current ? 0 : 377,
+		duration: prefersReducedMotion.current ? 0 : duration('slow'),
 		easing: cubicOut
 	});
 </script>
@@ -265,7 +289,6 @@ The delay grows by 34ms an item and stops growing after the fifth. Use it for a 
 
 <style>
 	.figure {
-		font-family: var(--font-data);
 		font-variant-numeric: tabular-nums;
 	}
 </style>
@@ -334,12 +357,13 @@ A `Spring` can be redirected at any moment, so it suits anything a pointer drive
 	import { crossfade } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { duration } from '#lib/motion.js';
 
 	let { tabs, selected = $bindable(tabs[0].id), panel } = $props();
 	const uid = $props.id();
 
 	const [send, receive] = crossfade({
-		duration: () => (prefersReducedMotion.current ? 0 : 233),
+		duration: () => (prefersReducedMotion.current ? 0 : duration('normal')),
 		easing: cubicOut
 	});
 
@@ -403,6 +427,7 @@ The one place where height animates, because the content below has to move. `sli
 <script>
 	import { slide } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { duration } from '#lib/motion.js';
 
 	let { summary, children } = $props();
 	let open = $state(false);
@@ -411,7 +436,7 @@ The one place where height animates, because the content below has to move. `sli
 <button type="button" aria-expanded={open} onclick={() => (open = !open)}>{summary}</button>
 
 {#if open}
-	<div transition:slide={{ duration: prefersReducedMotion.current ? 0 : 233 }}>
+	<div transition:slide={{ duration: prefersReducedMotion.current ? 0 : duration('normal') }}>
 		{@render children()}
 	</div>
 {/if}
@@ -463,11 +488,12 @@ The browser's View Transitions API cross-fades the old page into the new one. St
 ```svelte
 <script>
 	import { fade } from 'svelte/transition';
+	import { duration } from '#lib/motion.js';
 
 	let { status } = $props();
 </script>
 
 {#key status}
-	<span in:fade={{ duration: 233 }}>{status}</span>
+	<span in:fade={{ duration: duration('normal') }}>{status}</span>
 {/key}
 ```
