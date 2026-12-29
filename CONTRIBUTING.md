@@ -22,6 +22,18 @@ pnpm install
 pnpm test
 ```
 
+## Trying a change with an agent
+
+A skill is read from the project it is installed in, so try your change in a scratch app, not in this repository:
+
+```sh
+npx sv create scratch-app          # or any Svelte 5 app you have
+cd scratch-app
+npx skills add ../skills           # the path to your clone; add --copy to copy the files
+```
+
+Then give your agent a task the skill should change, once with the skill installed and once without (`npx skills remove`), and compare the two pages. One run tells you little: agents vary from run to run, so try two or three tasks. To try the scan alone, run `node ../skills/skills/svelte-ui-review/scripts/scan.mjs src` in the app.
+
 ## How the repository is laid out
 
 ```text
@@ -42,7 +54,7 @@ scripts/build-tokens.mjs    writes the token files from the design briefs in @sv
 - every file a `SKILL.md` points to exists, and its front matter has a `name` that matches its folder and a `description` that says when to use it;
 - the scan reports what its tests say it reports.
 
-A change to the scan comes with a test in `tests/scan.test.mjs`: the source that should be reported, and a line that looks similar and should not.
+A change to the scan comes with a test in `tests/scan.test.mjs`: the source that should be reported, and a line that looks similar and should not. The scan has no dependencies and runs on Node 18; CI runs its tests there too, so keep to what Node 18 has.
 
 ## Writing a skill
 
@@ -53,4 +65,4 @@ A change to the scan comes with a test in `tests/scan.test.mjs`: the source that
 
 ## Pull requests
 
-One change per pull request, with a title in the form `fix: …`, `feat: …` or `docs: …`. Say what an agent did before the change and what it does after, if you tried it.
+One change per pull request, with a title in the form `fix: …`, `feat: …` or `docs: …`. For a change to the text of a skill, say what an agent did before the change and what it does after; "Trying a change with an agent" above says how to find out. Add a line to `CHANGELOG.md` for anything a user of the skills would notice.
