@@ -1,41 +1,50 @@
 #!/usr/bin/env node
 // Scans the source of a Svelte app for design problems that can be found without running it.
 //
-//   node scan.mjs [dir] [--json] [--all]
+//   node scan.mjs [dir ...] [--json] [--all]
 //
-// dir defaults to src. A line holding design-ignore, or the line below it, is left out.
+// dir defaults to src. A finding is left out when its declaration holds design-ignore, or
+// when the line above it is a comment that does.
 // It needs Node 18 or later and nothing else. Exit code 1 means it found errors.
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { blankCssComments, blankHtmlComments, parseCss } from './css.mjs';
+import { blankCssComments, blankHtmlComments, blankLineComments, parseCss } from './css.mjs';
 import {
-	A11Y_IGNORED,
 	DRAWS_FOCUS_CLASS,
 	HANDLES_DARK,
 	HANDLES_REDUCED_MOTION,
 	MARKUP_RULES,
+	MODULE_SCRIPT_RULES,
 	MOTION_DIRECTIVE,
-	REMOVES_OUTLINE_CLASS,
+	MOTION_IN_SOURCE,
 	RULES,
 	SCRIPT_RULES,
 	STYLE_ATTRIBUTE_RULES,
 	STYLE_RULES,
 	animates,
 	drawsFocus,
+	focusCover,
+	ignoresA11y,
 	removesOutline,
+	removesOutlineByClass,
 	styleAttributes
 } from './rules.mjs';
 
 const SCANNED = new Set(['.svelte', '.css', '.pcss', '.postcss']);
 const READ_FOR_MARKERS = new Set(['.html', '.js', '.ts']);
-const SKIPPED_DIRS = new Set(['node_modules', '.svelte-kit', '.git', '.vercel', '.output']);
+/** Listed as not read, so that an app styled in them is not reported as clean. */
+const NOT_CSS = new Set(['.scss', '.sass', '.less', '.styl']);
+const LINE_COMMENT_LANG = /\blang\s*=\s*["']?(?:scss|sass|less|stylus|styl|postcss)\b/;
+const USAGE = 'Usage: node scan.mjs [dir ...] [--json] [--all]';
+const FLAGS = new Set(['--json', '--all']);
+const SKIPPED_DIRS = new Set(['node_modules']);
 /** Skipped only beside a package.json: below that, build or dist can be a route or a feature. */
 const BUILD_DIRS = new Set(['build', 'dist']);
 const IGNORE_MARK = 'design-ignore';
 const EXCERPT_LENGTH = 110;
 const SHOWN_PER_RULE = 12;
-const PACKAGE_LEVELS = 5;
+const PACKAGE_LEVELS = 25;
 const SEVERITIES = ['error', 'warning', 'note'];
 
 const extension = (name) => extname(name).toLowerCase();
@@ -105,9 +114,9 @@ export function* blocks(text) {
  * another part is replaced by spaces, so every part keeps the file's line numbers.
  */
 function split(name, source) {
-	if (extension(name) !== '.svelte') return { style: source, script: '', markup: '' };
+	if (extension(name) !== '.svelte') return { style: source, script: '', module: '', markup: '' };
 	const text = blankHtmlComments(source);
-	const parts = { style: '', script: '', markup: '' };
+	const parts = { style: '', script: '', module: '', markup: '' };
 	const append = (piece, kind) => {
 		for (const key of Object.keys(parts)) parts[key] += key === kind ? piece : blank(piece);
 	};
@@ -115,7 +124,11 @@ function split(name, source) {
 	for (const block of blocks(text)) {
 		append(text.slice(last, block.start), 'markup');
 		append(text.slice(block.start, block.bodyStart), null);
-		append(text.slice(block.bodyStart, block.bodyEnd), block.kind);
+		const body = text.slice(block.bodyStart, block.bodyEnd);
+		const tag = text.slice(block.start, block.bodyStart);
+		const hasLineComments = block.kind === 'style' && LINE_COMMENT_LANG.test(tag);
+		const kind = block.kind === 'script' && /\smodule\b|context\s*=\s*["']?module/.test(tag) ? 'module' : block.kind;
+		append(hasLineComments ? blankLineComments(body) : body, kind);
 		append(text.slice(block.bodyEnd, block.end), null);
 		last = block.end;
 	}
@@ -123,13 +136,21 @@ function split(name, source) {
 	return parts;
 }
 
-function* fromStyle(declarations, fileDrawsFocus) {
+const clipsToText = ({ property, value }) => /^(?:-webkit-)?background-clip$/.test(property) && /\btext\b/.test(value);
+
+function* fromStyle(declarations, hasFocus) {
+	// Gradient text is written twice, prefixed and plain: the prefixed one counts only alone.
+	const plainClips = new Set(declarations.filter((each) => each.property === 'background-clip').map((each) => each.selector));
 	for (const declaration of declarations) {
 		const whole = `${declaration.property}: ${declaration.value};`;
+		const at = [declaration.line, '', whole, declaration.endLine];
 		for (const rule of STYLE_RULES) {
-			for (const detail of rule.check(declaration)) yield [rule.id, declaration.line, detail, whole];
+			for (const detail of rule.check(declaration)) yield [rule.id, declaration.line, detail, whole, declaration.endLine];
 		}
-		if (!fileDrawsFocus && removesOutline(declaration)) yield ['focus-hidden', declaration.line, '', whole];
+		if (declaration.property !== 'background-clip' && clipsToText(declaration) && !plainClips.has(declaration.selector)) {
+			yield ['gradient-text', ...at];
+		}
+		if (removesOutline(declaration) && !hasFocus(declaration)) yield ['focus-hidden', ...at];
 	}
 }
 
@@ -152,13 +173,13 @@ function* fromStyleAttributes(lines, fileDrawsFocus) {
 				}
 			}
 		}
-		if (!fileDrawsFocus && REMOVES_OUTLINE_CLASS.test(line)) yield ['focus-hidden', index, ''];
+		if (!fileDrawsFocus && removesOutlineByClass(line)) yield ['focus-hidden', index, ''];
 	}
 }
 
 function* fromRawLines(lines) {
 	for (const [index, line] of lines.entries()) {
-		if (A11Y_IGNORED.test(line)) yield ['a11y-ignored', index, ''];
+		if (ignoresA11y(line)) yield ['a11y-ignored', index, ''];
 	}
 }
 
@@ -175,19 +196,30 @@ function analyse(name, text, options = {}) {
 	const { declarations, hasKeyframes } = parseCss(blankCssComments(parts.style));
 	const markup = parts.markup.split('\n');
 	const isSvelte5 = (options.svelteMajor ?? 5) >= 5;
-	const fileDrawsFocus = declarations.some(drawsFocus) || DRAWS_FOCUS_CLASS.test(parts.markup);
-	const isIgnored = (index) =>
-		raw[index].includes(IGNORE_MARK) || (index > 0 && raw[index - 1].includes(IGNORE_MARK));
+	// A utility class cannot be tied to a selector, so one that draws focus speaks for the file.
+	const drawnByClass = DRAWS_FOCUS_CLASS.test(parts.markup);
+	const isCovered = focusCover(declarations);
+	const hasFocus = (declaration) => drawnByClass || isCovered(declaration);
+	const fileDrawsFocus = drawnByClass || declarations.some(drawsFocus);
+	// On a line of its own a comment speaks for what follows it; beside code, for that code only.
+	const isCommentAlone = (line) => /^\s*(?:\/\*|\/\/|<!--|\{\/\*)/.test(line);
+	const isIgnored = (index, end = index) => {
+		for (let line = index; line <= end && line < raw.length; line += 1) {
+			if (raw[line].includes(IGNORE_MARK)) return true;
+		}
+		return index > 0 && raw[index - 1].includes(IGNORE_MARK) && isCommentAlone(raw[index - 1]);
+	};
 
 	const found = new Map();
-	for (const [rule, index, detail, whole = ''] of [
-		...fromStyle(declarations, fileDrawsFocus),
+	for (const [rule, index, detail, whole = '', end = index] of [
+		...fromStyle(declarations, hasFocus),
 		...fromLines(markup, MARKUP_RULES, isSvelte5),
 		...fromStyleAttributes(markup, fileDrawsFocus),
 		...fromLines(parts.script.split('\n'), SCRIPT_RULES, isSvelte5),
+		...fromLines(parts.module.split('\n'), MODULE_SCRIPT_RULES, isSvelte5),
 		...fromRawLines(raw)
 	]) {
-		if (isIgnored(index)) continue;
+		if (isIgnored(index, end)) continue;
 		found.set(`${index}:${rule}:${detail}`, {
 			rule,
 			severity: RULES[rule].severity,
@@ -200,7 +232,8 @@ function analyse(name, text, options = {}) {
 	}
 	return {
 		findings: [...found.values()].sort((a, b) => a.line - b.line),
-		hasMotion: hasKeyframes || declarations.some(animates) || MOTION_DIRECTIVE.test(parts.markup)
+		hasMotion:
+			hasKeyframes || declarations.some(animates) || MOTION_DIRECTIVE.test(parts.markup) || MOTION_IN_SOURCE.test(source)
 	};
 }
 
@@ -221,11 +254,18 @@ function walk(dir, files, skipped) {
 	const besidePackage = existsSync(join(dir, 'package.json'));
 	for (const entry of entries) {
 		const path = join(dir, entry.name);
-		if (entry.isDirectory()) {
-			const isOutput = SKIPPED_DIRS.has(entry.name) || (besidePackage && BUILD_DIRS.has(entry.name));
+		if (entry.isSymbolicLink()) {
+			skipped.push({ file: path, reason: 'a link, which is not followed' });
+		} else if (entry.isDirectory()) {
+			// A folder whose name starts with a dot holds tools and their output, not the app.
+			const isOutput =
+				entry.name.startsWith('.') || SKIPPED_DIRS.has(entry.name) || (besidePackage && BUILD_DIRS.has(entry.name));
 			if (!isOutput) walk(path, files, skipped);
 		} else if (SCANNED.has(extension(entry.name)) || READ_FOR_MARKERS.has(extension(entry.name))) {
 			files.push(path);
+		} else if (NOT_CSS.has(extension(entry.name))) {
+			files.push(path);
+			skipped.push({ file: path, reason: 'Sass, Less and Stylus are not read' });
 		}
 	}
 }
@@ -269,13 +309,17 @@ function appFinding(rule) {
 	return { rule, severity: RULES[rule].severity, file: '(whole app)', line: 0, excerpt: '' };
 }
 
-/** Scans every Svelte and CSS file under dir. Files that cannot be read are listed in skipped. */
+/**
+ * Scans every Svelte and CSS file under dir, or under each folder of a list, as one app.
+ * Files that cannot be read are listed in skipped.
+ */
 export function scanProject(dir, cwd = process.cwd()) {
-	const svelteMajor = svelteMajorOf(dir);
+	const dirs = [dir].flat();
+	const svelteMajor = svelteMajorOf(dirs[0]);
 	const nameOf = (file) => relative(cwd, file).replace(/\\/g, '/');
 	const paths = [];
 	const unread = [];
-	walk(dir, paths, unread);
+	for (const each of dirs) walk(each, paths, unread);
 	const findings = [];
 	const app = { files: 0, handlesDark: false, hasMotion: false, handlesReducedMotion: false };
 	for (const file of paths) {
@@ -286,13 +330,18 @@ export function scanProject(dir, cwd = process.cwd()) {
 			unread.push({ file, reason: error.code ?? error.message });
 			continue;
 		}
+		if (text.includes('\u0000')) {
+			unread.push({ file, reason: 'not UTF-8 text' });
+			continue;
+		}
 		app.handlesDark ||= HANDLES_DARK.test(text);
 		app.handlesReducedMotion ||= HANDLES_REDUCED_MOTION.test(text);
 		if (!SCANNED.has(extension(file))) continue;
 		app.files += 1;
 		const result = analyse(nameOf(file), text, { svelteMajor });
 		app.hasMotion ||= result.hasMotion;
-		findings.push(...result.findings);
+		// One at a time: spreading a very long list into push() overflows the stack.
+		for (const finding of result.findings) findings.push(finding);
 	}
 	if (app.files > 0 && !app.handlesDark) findings.push(appFinding('no-dark-mode'));
 	if (app.hasMotion && !app.handlesReducedMotion) findings.push(appFinding('no-reduced-motion'));
@@ -337,13 +386,24 @@ export function formatReport(result, { all = false } = {}) {
 }
 
 function main(args) {
-	const flags = new Set(args.filter((arg) => arg.startsWith('--')));
-	const dir = args.find((arg) => !arg.startsWith('--')) ?? (existsSync('src') ? 'src' : '.');
-	if (!existsSync(dir) || !statSync(dir).isDirectory()) {
-		console.error(`svelte-ui-review: ${dir} is not a folder. Usage: node scan.mjs [dir] [--json] [--all]`);
+	const flags = new Set(args.filter((arg) => arg.startsWith('-')));
+	if (flags.has('--help') || flags.has('-h')) {
+		console.log(USAGE);
+		return 0;
+	}
+	const unknown = [...flags].find((flag) => !FLAGS.has(flag));
+	if (unknown) {
+		console.error(`svelte-ui-review: ${unknown} is not an option. ${USAGE}`);
 		return 2;
 	}
-	const result = scanProject(dir);
+	const named = args.filter((arg) => !arg.startsWith('-'));
+	const dirs = named.length > 0 ? named : [existsSync('src') ? 'src' : '.'];
+	const missing = dirs.find((dir) => !existsSync(dir) || !statSync(dir).isDirectory());
+	if (missing) {
+		console.error(`svelte-ui-review: ${missing} is not a folder. ${USAGE}`);
+		return 2;
+	}
+	const result = scanProject(dirs);
 	console.log(flags.has('--json') ? JSON.stringify(result, null, 2) : formatReport(result, { all: flags.has('--all') }));
 	return result.findings.some((finding) => finding.severity === 'error') ? 1 : 0;
 }
