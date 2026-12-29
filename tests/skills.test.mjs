@@ -173,19 +173,33 @@ test('the shared transitions read a duration token in milliseconds or in seconds
 	};
 	writeFileSync(file, block.text);
 	try {
-		const { rise, pop } = await import(pathToFileURL(file).href);
+		const { duration, rise, pop } = await import(pathToFileURL(file).href);
+		const entering = { direction: 'in' };
+		const leaving = { direction: 'out' };
 
 		tokenIs('120ms');
-		assert.equal(rise({}).duration, 120);
+		assert.equal(rise({})(entering).duration, 120);
 		tokenIs(' .5s');
-		assert.equal(rise({}).duration, 500);
+		assert.equal(rise({})(entering).duration, 500);
 		tokenIs('0.61s');
-		assert.equal(pop({}, { speed: 'slow' }).duration, 610);
+		assert.equal(pop({}, { speed: 'slow' })(entering).duration, 610);
+		assert.equal(duration('slow', {}), 610);
 		tokenIs('');
-		assert.equal(pop({}, { speed: 'slow' }).duration, 377);
+		assert.equal(pop({}, { speed: 'slow' })(entering).duration, 377);
+		// Leaving is one step faster, and nothing is faster than fast.
+		assert.equal(pop({}, { speed: 'slow' })(leaving).duration, 233);
+		assert.equal(rise({})(leaving).duration, 144);
+		assert.equal(rise({}, { speed: 'fast' })(leaving).duration, 144);
+		// Without an element the token is read on the page; on the server it is the fallback.
+		globalThis.document = { documentElement: {} };
+		tokenIs('89ms');
+		assert.equal(duration('fast'), 89);
+		delete globalThis.getComputedStyle;
+		assert.equal(duration('fast'), 144);
 	} finally {
 		rmSync(file, { force: true });
 		delete globalThis.getComputedStyle;
+		delete globalThis.document;
 	}
 });
 
