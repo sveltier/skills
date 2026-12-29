@@ -1,6 +1,6 @@
 # Sveltier Skills
 
-Agent skills that make a coding agent design, review and animate **Svelte 5** interfaces the way a careful front-end developer would.
+Agent skills that make a coding agent design, review and animate **Svelte 5** interfaces the way a careful front-end developer would, and make the pages that have to win someone over worth a second look.
 
 An agent left to itself picks every colour, size and gap on the spot, so its pages come out looking alike: a gradient, centred sections, three identical cards. These skills make the design decisions once, write them down as tokens, and give the agent a way to check its own work.
 
@@ -14,7 +14,7 @@ One page, built once from the tokens, in each of the five design languages.
 npx skills add sveltier/skills
 ```
 
-That installs the three skills into the project for the agent you use (Claude Code, Codex, Cursor, OpenCode and others). To install one:
+That installs the four skills into the project for the agent you use (Claude Code, Codex, Cursor, OpenCode and others). To install one:
 
 ```sh
 npx skills add sveltier/skills --skill svelte-design
@@ -22,7 +22,7 @@ npx skills add sveltier/skills --skill svelte-design
 
 The files are copied into the project, in the skills folder of your agent (`.claude/skills` for Claude Code, `.agents/skills` for most others), and the installed commit is recorded in `skills-lock.json`. `npx skills update` fetches a newer version and `npx skills remove` takes them out again. Or copy a folder from [`skills/`](skills) into your agent's skills directory by hand. Each skill is plain Markdown plus a few files; nothing runs on install.
 
-They need Svelte 5; the motion recipes need Svelte 5.20 or later. The Tailwind notes are for Tailwind CSS 4. The scan needs Node 18 or later and nothing else.
+They need Svelte 5; the motion recipes need Svelte 5.20 or later and the showcase recipes 5.29 or later. The Tailwind notes are for Tailwind CSS 4. The scan needs Node 18 or later and nothing else.
 
 ## The skills
 
@@ -31,6 +31,7 @@ They need Svelte 5; the motion recipes need Svelte 5.20 or later. The Tailwind n
 | [`svelte-design`](skills/svelte-design/SKILL.md) | Decides before it writes: who the screen is for, what leads, and which of five design languages it is in. Installs that language's tokens (colour, type, space, corners, motion, light and dark) and builds pages from them. |
 | [`svelte-ui-review`](skills/svelte-ui-review/SKILL.md) | Reviews an existing UI. Runs a source scan, then checks hierarchy, spacing, states and accessibility on the page, and reports each finding with its file, line and fix before it changes anything. |
 | [`svelte-motion`](skills/svelte-motion/SKILL.md) | Says when motion earns its place, how long and how far things move, and which Svelte tool fits (CSS, `transition:`, `animate:flip`, `crossfade`, `Spring`, `Tween`, view transitions), with reduced motion handled every time. |
+| [`svelte-showcase`](skills/svelte-showcase/SKILL.md) | For the pages that have to win someone over (a landing page, a hero, a pricing page). Opens the page on a field of deep colour, sets the heading at poster size, puts the product on a stage, and adds atmosphere and a few movements, within a budget so that striking does not become loud. |
 
 Then ask for what you want:
 
@@ -39,6 +40,8 @@ Then ask for what you want:
 > Review the UI of the billing pages and tell me what to fix.
 
 > The menu and the dialog feel abrupt. Use svelte-motion.
+
+> Build the landing page, and make it one people remember. Use svelte-showcase.
 
 ## Five design languages
 
@@ -113,9 +116,32 @@ Across the four briefs of the last round (an invoices screen, a cinema's ticket 
 
 Read this for what it is. Each page was built once, by one model (Claude Sonnet), the judges are models too, and four briefs are few. Three of the briefs were also used to improve the skills: a first try on them won 3 of 6 votes, the judges' notes went into the text, and the numbers above are from the second try, so only the library page was new to the skills. Both sides ran with the same general coding instructions.
 
+### The showcase skill
+
+`svelte-showcase` was tried the same way, with one question for the judges: which page is the more beautiful and striking.
+
+![The first screen of two pages, each built without and with the skills](assets/showcase-with-without.png)
+
+The briefs for this round, in full: *Build the landing page for Chorus, a rota app for volunteer groups such as food banks and community kitchens. A coordinator sets the shifts for the week, volunteers pick the ones they can do, and when someone drops out the shift is offered to everyone who is free. The page should say what the app does, say that it is free for groups of up to 20 volunteers and costs £9 a month for larger groups, and let a visitor sign up with an email address.* And: *Build the home page of The Lantern House, a small hotel with six rooms in a harbour town. The page should say what kind of place it is, show the rooms with their prices per night and what each one has, say what breakfast is and when it is served, give the address and how to get there, and let a visitor ask for a room for the dates they want.*
+
+| | Without the skills | With the skills |
+| --- | --- | --- |
+| Picked as the more beautiful page, out of 8 blind votes | 0 | 8 |
+| Pages that follow the system into dark mode | 0 of 2 | 2 of 2 |
+| Findings of the scan | 32 and 73 | 0 |
+| Builds, passes `svelte-check`, no sideways scroll at 320px | 2 of 2 | 2 of 2 |
+
+Five of the eight votes called the difference clear and three called it slight, all three on the hotel page.
+
+This skill took four rounds to get there, and it lost three of them. Its first version lost all 4 votes to the pages built with no skills: a pale first screen with pale cards on it. The second won 5 of 8: a product with a screen won clearly, and a plant shop that showed no plants lost. The third lost all 8: the first screen held up, and the page below it turned into pale boxes with small text. Each time the judges' notes went into the text, and each round used briefs the skill had not seen. The table above is the fourth round, on two briefs that were new to it.
+
+After that round a review of the recipes found bugs: the stage did not hang over the edge of the field, the last button could stay hidden on a tall screen, and a row ran off the side of a phone. They were fixed and checked in a browser. The pages were not built again.
+
+The same limits apply, and more strongly: two briefs, each page built once by one model (Claude Sonnet), four judges that are models, and both sides running with the same general coding instructions. The judges also named what the skill's pages still get wrong: small text inside the product view, and a hotel page with no picture of a room.
+
 ## What is checked
 
-Every Svelte example in the skills compiles on Svelte 5 in runes mode without a warning and passes the skills' own scan, and every token an example reads exists in all five token files. The motion recipes were run in a browser: each mounts without an error, a menu closed while it opens turns round instead of jumping, and the reduced-motion rule reaches the dialog and its backdrop. The scan has a test for everything it reports and for the look-alikes it must leave alone. `pnpm test` runs the checks on the text and the scan; CI runs them on every change, and runs the scan on Node 18.
+Every Svelte example in the skills compiles on Svelte 5 in runes mode without a warning and passes the skills' own scan, and every token an example reads exists in all five token files. The text on the field colours is checked for contrast in every language, in light and in dark. The motion recipes were run in a browser: each mounts without an error, a menu closed while it opens turns round instead of jumping, and the reduced-motion rule reaches the dialog and its backdrop. The scan has a test for everything it reports and for the look-alikes it must leave alone. `pnpm test` runs the checks on the text and the scan; CI runs them on every change, and runs the scan on Node 18.
 
 ## Contributing
 

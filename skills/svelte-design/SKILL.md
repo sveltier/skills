@@ -92,7 +92,7 @@ On every page:
 - Name the product: an app has a header with its name or mark. Look at the app's layout first; if it has a header, leave it and do not add a second.
 - Write the content of the real thing: plausible names, order numbers, prices, dates, and the words its audience uses. Never lorem ipsum, `Item 1` or `Jane Doe`.
 
-On a landing page, which has to win someone over, also:
+On a landing page, which has to win someone over, also follow these. If the `svelte-showcase` skill is installed, read it before you build one: it has the field of colour the page opens on, the scale, the staging of the product and the atmosphere for each language. Where the two differ on the size of the heading or the colour of the closing band, that skill decides.
 
 - Open with what the visitor gets, in the words they would use for their own problem. The name of the business is in the header; it is not the heading.
 - Set the heading at `--text-display` in the display font, and let one phrase of it carry the emphasis: the italic of a serif, or a heavier weight.
@@ -123,7 +123,8 @@ A screen people work in (a list, a form, settings) takes none of the landing-pag
 - A status label (a badge or a chip) is told apart at a glance, so a list can be scanned by it. Give it a tint of the status colour, `color-mix(in oklch, var(--color-warning) 21%, var(--color-surface))`, a border of the same colour at about half strength, and the words in `--color-text`. Or fill it with the status colour and write in `--color-on-<name>`. A status that asks for action (overdue, failed, the last places) takes the filled form. A status with no colour of its own (a draft, an archived item) is an outline with no fill. Put two labels side by side, in light and in dark: if they differ only by a small dot, or a tint has gone grey on a dark surface, they are too alike. Do not write the words in the status colour on its own tint: that can fall below 4.5:1 on a raised or selected row.
 - What cannot be chosen looks it. A class that is full, a product out of stock or a slot in the past is muted and says so in words; it is not styled like the ones beside it that can be picked. Scarcity is a meaning too: the last places take `--color-warning`.
 - To derive a hover or pressed shade, mix tokens: `color-mix(in oklch, var(--color-primary) 88%, var(--color-background))`. Never type a new colour.
-- No gradients on text, and no gradient backgrounds unless the language has one (Aurora's glow).
+- No gradients on text, and no gradient backgrounds unless the language has one (Aurora's glow), or it is the one backdrop `svelte-showcase` puts behind the top of a landing page.
+- `--color-field`, `--color-on-field` and `--color-field-accent` are the deep colour a page made to be looked at opens and closes on, the text on it, and the one phrase that stands out there (see `svelte-showcase`). A screen people work in never uses them.
 
 ### Type
 
@@ -161,7 +162,7 @@ The gap between two things is always smaller than the gap around the group they 
 - Corners come from the language: `--radius-md` for buttons and fields, `--radius-lg` for cards, `--radius-xl` for dialogs, `--radius-full` for chips and avatars.
 - A rounded box inside a rounded box takes a smaller radius: the outer radius minus the padding between them, and `--radius-sm` where that would be less.
 - A pill is for one line. Where `--radius-md` is a pill, a textarea or any box of several lines takes `--radius-lg`.
-- Show depth with the surface steps first, a border second (`--color-border`), `--shadow` last and only for things that float: menus, dialogs, a raised card.
+- Show depth with the surface steps first, a border second (`--color-border`), `--shadow` last and only for things that float: menus, dialogs, a raised card. `--shadow-lifted` is for the one large view a landing page puts on show, and for its main button while the pointer is on it, and nothing else.
 
 ### States
 
