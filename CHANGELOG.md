@@ -2,6 +2,21 @@
 
 What changed for someone who uses the skills. Update with `npx skills update`.
 
+## 0.4.0
+
+### svelte-effects (new)
+
+- A fifth skill, for effects on pages made to be looked at. `svelte-motion` stays the skill for menus, dialogs, lists and everything else that opens, closes or reorders.
+- Nine effects, each chosen by what the page already has: steps beside a picture that stays and changes, a heading whose words rise in, figures that count up, an underline that draws itself, a picture that is uncovered and drifts, a band of words that runs with the scroll, a stage and a button that answer the pointer, a light that goes once round the edge of a card, and reading progress.
+- One effect leads the page and is seen; sections that fade up are not counted as an effect. A budget: at most three kinds to a page, one entrance to a screenful, each entrance plays once, nothing loops. And a list of what turns alive into tiring.
+- Every recipe keeps three promises: with reduced motion the page is simply there, without JavaScript nothing is hidden, and what is on screen at load stays. A page printed before it was scrolled is whole too.
+- Recipes in Svelte 5 (5.29 or later, for `{@attach}`), built from the tokens. Scroll-linked effects are CSS, with no scroll listeners.
+- Tried with and without the skills on six briefs in three rounds, one of which it lost; the README has the votes and what the judges still fault.
+
+### svelte-showcase
+
+- Points to `svelte-effects` for movement beyond its own three, and says more exactly which moving text and which moving borders are the loud ones.
+
 ## 0.3.0
 
 ### svelte-showcase (new)

@@ -104,7 +104,7 @@ Three moments, each once:
 - Scrolling: a section rises into place the first time it enters the view (`reveal` in the recipes). It never hides what was on screen at load, and it does not replay.
 - The stage settles: tilted back a little as it enters, flat by the time it is a third of the way up the screen. Only under the heading, only for a demo (not a form in use), and only where the browser has scroll-driven animations.
 
-All of it is inside `prefers-reduced-motion: no-preference`, or checks the setting in JavaScript. With reduced motion the page is simply there. For anything that opens, closes or reorders, use `svelte-motion`.
+All of it is inside `prefers-reduced-motion: no-preference`, or checks the setting in JavaScript. With reduced motion the page is simply there. For anything that opens, closes or reorders, use `svelte-motion`. If the user asks for more movement than these three, and `svelte-effects` is installed, it has the effects and the budget for them: read it before you add any.
 
 ## 7. Build it
 
@@ -132,8 +132,8 @@ The order that works:
 - A second atmosphere, or a glow behind each section or card.
 - Poster type on every heading. Between the opening and the close a section heading is `--text-display` at most.
 - Movement that never stops: floating shapes, a pulsing button, a scrolling strip of logos.
-- Text that moves against the scroll, or a section that animates every time it passes.
+- Text people have to read that moves against the scroll, or a section that animates every time it passes.
 - A tilt or a lift on every card. The stage settles once; a card gets the light and nothing else.
-- Gradient text, a rainbow or animated border, a bright colour the tokens do not have.
+- Gradient text, a rainbow border or one that keeps turning, a bright colour the tokens do not have.
 - A first screen of heading and button only, with the product below the fold.
 - Icons in coloured circles where a piece of the product should be.
