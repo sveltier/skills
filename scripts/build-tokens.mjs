@@ -1,4 +1,5 @@
-// Writes skills/svelte-design/tokens/<language>.css from the design briefs that ship in
+// Writes skills/svelte-design/tokens/<language>.css, and the same language in the variables of
+// shadcn-svelte (tokens/shadcn-svelte/<language>.css), from the design briefs that ship in
 // @sveltier/ui (node_modules/@sveltier/ui/design/*.md). Run it after a theme pack changes:
 //
 //   node scripts/build-tokens.mjs path/to/@sveltier/ui/design
@@ -7,6 +8,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { contrast, linearRgb, overLinear, parseOklch } from './colour.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = join(ROOT, 'skills', 'svelte-design', 'tokens');
@@ -238,17 +240,254 @@ ${dark.replace(/^\t\t/gm, '\t')}
 `;
 }
 
+/**
+ * Which colour of a language each variable of shadcn-svelte takes. Its components read these
+ * names, so a language set through them reaches every component the app has and will add.
+ * The chart colours are not set: they stay the app's.
+ */
+export const SHADCN_ROLES = [
+	['background', 'background'],
+	['foreground', 'text'],
+	['card', 'surface'],
+	['card-foreground', 'text'],
+	['popover', 'surface'],
+	['popover-foreground', 'text'],
+	['primary', 'primary'],
+	['primary-foreground', 'on-primary'],
+	['secondary', 'surface-raised'],
+	['secondary-foreground', 'text'],
+	['muted', 'surface-raised'],
+	['muted-foreground', 'text-muted'],
+	['accent', 'surface-raised'],
+	['accent-foreground', 'text'],
+	['destructive', 'error'],
+	['destructive-foreground', 'on-error'],
+	['border', 'border'],
+	['border-soft', 'border-soft'],
+	['input', 'border-strong'],
+	['ring', 'primary'],
+	['sidebar', 'surface'],
+	['sidebar-foreground', 'text'],
+	['sidebar-primary', 'primary'],
+	['sidebar-primary-foreground', 'on-primary'],
+	['sidebar-accent', 'surface-raised'],
+	['sidebar-accent-foreground', 'text'],
+	['sidebar-border', 'border'],
+	['sidebar-ring', 'primary'],
+	['subtle-foreground', 'text-subtle'],
+	['success', 'success'],
+	['success-foreground', 'on-success'],
+	['warning', 'warning'],
+	['warning-foreground', 'on-warning'],
+	['info', 'info'],
+	['info-foreground', 'on-info'],
+	['field', 'field'],
+	['field-foreground', 'on-field'],
+	['field-accent', 'field-accent']
+];
+
+/** The names it does not have: they are added, and registered in its @theme inline block. */
+export const SHADCN_ADDED = [
+	'destructive-foreground',
+	'border-soft',
+	'subtle-foreground',
+	'success',
+	'success-foreground',
+	'warning',
+	'warning-foreground',
+	'info',
+	'info-foreground',
+	'field',
+	'field-foreground',
+	'field-accent'
+];
+
+/**
+ * Its destructive button and badge are the colour as text on a tint of itself, over the
+ * page, a card, a muted band and the foot of a card. The measure is the styles nova and
+ * vega: a tenth of it at rest and a fifth under the pointer in light, a fifth at rest in
+ * dark. Under the pointer in dark the tint is three tenths; the colour is not moved for
+ * that, since it would leave the red of the language behind.
+ */
+export const DESTRUCTIVE_TINT = { light: 0.2, dark: 0.2 };
+/** A little over the 4.5 that text needs: a browser rounds each colour to eight bits. */
+const TEXT_CONTRAST = 4.6;
+
+/** The surfaces a destructive button sits on, as linear sRGB. */
+export function destructiveSurfaces(colors) {
+	const [page, card, muted] = ['background', 'surface', 'surface-raised'].map((role) => linearRgb(parseOklch(colors[role])));
+	return [page, card, muted, overLinear(muted, 0.5, card)];
+}
+
+/**
+ * The error colour of a language, moved in lightness by the least that lets it be read on
+ * its own tint: darker in light, lighter in dark. The move is 0.06 at most.
+ */
+export function destructive(colors, mode) {
+	const [lightness, chroma, hue] = parseOklch(colors.error);
+	const surfaces = destructiveSurfaces(colors);
+	const reads = (candidate) => {
+		const text = linearRgb(candidate);
+		return surfaces.every((surface) => contrast(text, overLinear(text, DESTRUCTIVE_TINT[mode], surface)) >= TEXT_CONTRAST);
+	};
+	for (let step = 0; step <= 60; step += 1) {
+		const moved = Number((lightness + (mode === 'dark' ? 0.005 : -0.005) * step).toFixed(3));
+		const candidate = [moved, chroma, hue];
+		if (reads(candidate)) return step === 0 ? colors.error : `oklch(${moved} ${chroma} ${hue})`;
+	}
+	throw new Error(`No readable destructive colour: ${colors.error} in ${mode}`);
+}
+
+function shadcnLines(colors, [field, onField, accent], mode, indent) {
+	const all = { ...colors, field, 'on-field': onField, 'field-accent': accent, error: destructive(colors, mode) };
+	return SHADCN_ROLES.map(([name, role]) => {
+		if (!all[role]) throw new Error(`Missing colour: ${role}`);
+		return `${indent}--${name}: ${all[role]};`;
+	}).join('\n');
+}
+
+/**
+ * Its one radius, which the steps of its style are multiples of. A language whose controls
+ * are pills gives the corner of its cards: a pill is no shape for a menu or a dialog.
+ */
+function shadcnRadius(rounded) {
+	return parseFloat(rounded.md) > 100 ? rounded.lg : rounded.md;
+}
+
+/**
+ * The tokens that keep their name in such an app, for a <style> block: the ones Tailwind and
+ * shadcn-svelte have no variable of the same name for. Colours, the sizes Tailwind also has,
+ * line heights and corners go by its names.
+ */
+const KEPT = /^\t--(?:space-\d+|control-\w+|text-(?:md|title|headline|display)): .+;$/gm;
+
+/** The weight its components call medium: 500, or the nearest one the face of a language has. */
+const MEDIUM = { 'Titillium Web': 600 };
+
+function typeUtility(name) {
+	return `@utility type-${name} {
+	font-family: var(--font-display);
+	font-size: var(--text-${name});
+	font-weight: var(--weight-display);
+	line-height: 1.1278;
+	letter-spacing: var(--tracking-display);
+	text-wrap: balance;
+}`;
+}
+
+/** One design language in the variables of shadcn-svelte: light, dark by its class, type. */
+export function buildShadcnCss(name, brief, extras) {
+	const { colors, typography, rounded, motion } = brief;
+	const title = name[0].toUpperCase() + name.slice(1);
+	const [display, ui, data] = [typography.display.fontFamily, typography['body-md'].fontFamily, typography.data.fontFamily];
+	return `/*
+ * ${title}, for an app on shadcn-svelte. ${extras.character}
+ * references/shadcn-svelte.md says where each part of this file goes in the stylesheet of
+ * the app. Dark is the app's own: the class dark on <html>. Measured on the style nova.
+ */
+:root {
+	--radius: ${shadcnRadius(rounded)};
+	--radius-full: ${rounded.full};
+${shadcnLines(colors, extras.field, 'light', '\t')}
+
+	/* The rest of the language, under the names of the tokens, for a <style> block. */
+	--font-display: ${display};
+	--font-ui: ${ui};
+	--font-data: ${data};
+	--weight-display: ${typography.display.fontWeight};
+	--tracking-display: ${typography.display.letterSpacing};
+	--tracking-label: ${typography.label.letterSpacing};
+	--transform-label: ${extras.labelTransform};
+	--transform-button: ${extras.buttonTransform};
+${SHARED.match(KEPT).join('\n')}
+	--shadow: ${extras.shadow};
+	--shadow-lifted: ${extras.shadowLifted};
+	--duration-fast: ${motion.fast.duration};
+	--duration-normal: ${motion.normal.duration};
+	--duration-slow: ${motion.slow.duration};
+	--duration-slower: ${motion.slower.duration};
+	--ease: ${motion.normal.timingFunction};
+}
+
+.dark {
+${shadcnLines(colors.dark, extras.fieldDark, 'dark', '\t')}
+	--shadow: ${extras.shadowDark};
+	--shadow-lifted: ${extras.shadowLiftedDark};
+}
+
+@theme inline {
+	--font-sans: ${ui};
+	--font-display: ${display};
+	--font-mono: ${data};
+	--font-heading: var(--font-sans);
+${Object.entries(MEDIUM)
+	.filter(([face]) => ui.includes(face))
+	.map(([, weight]) => `\t--font-weight-medium: ${weight};\n`)
+	.join('')}${SHADCN_ADDED.map((added) => `\t--color-${added}: var(--${added});`).join('\n')}
+}
+
+/* Headings: the face, the size, the weight and the spacing of the language in one class. */
+${typeUtility('display')}
+
+${typeUtility('headline')}
+
+${typeUtility('title')}
+
+/*
+ * Keyboard focus: a solid line, outside every layer so it holds against outline-none, in
+ * place of the soft ring of the components. Its colour is the ring colour, and on a band
+ * filled with the primary, the field or the text colour, where that could not be seen, the
+ * colour of the text there. A surface inside such a band sets it back.
+ */
+:is(button, a[href], input, textarea, select, [role='button'], [role='combobox'], [role='tab'], [role='checkbox'], [role='radio'], [role='switch'], [role='slider']):focus-visible {
+	outline: 2px solid var(--focus, var(--ring));
+	outline-offset: 2px;
+	--tw-ring-shadow: 0 0 #0000;
+}
+
+.bg-primary > * {
+	--focus: var(--primary-foreground);
+}
+
+.bg-field > * {
+	--focus: var(--field-foreground);
+}
+
+.bg-foreground > * {
+	--focus: var(--background);
+}
+
+:is(.bg-background, .bg-card, .bg-popover, .bg-muted, .bg-secondary, .bg-accent) > * {
+	--focus: var(--ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after,
+	*::backdrop {
+		animation-duration: 1ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 1ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+`;
+}
+
 function main() {
 	const designDir = process.argv[2];
 	if (!designDir) {
 		console.error('Usage: node scripts/build-tokens.mjs <path to @sveltier/ui/design>');
 		process.exit(1);
 	}
-	mkdirSync(OUT_DIR, { recursive: true });
+	mkdirSync(join(OUT_DIR, 'shadcn-svelte'), { recursive: true });
 	for (const [name, extras] of Object.entries(EXTRAS)) {
 		const brief = parseFrontMatter(readFileSync(join(designDir, `${name}.md`), 'utf8'));
 		writeFileSync(join(OUT_DIR, `${name}.css`), buildCss(name, brief, extras));
 		console.log(`tokens/${name}.css`);
+		writeFileSync(join(OUT_DIR, 'shadcn-svelte', `${name}.css`), buildShadcnCss(name, brief, extras));
+		console.log(`tokens/shadcn-svelte/${name}.css`);
 	}
 }
 

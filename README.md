@@ -28,7 +28,7 @@ They need Svelte 5; the motion recipes need Svelte 5.20 or later, and the showca
 
 | Skill | What it does |
 | --- | --- |
-| [`svelte-design`](skills/svelte-design/SKILL.md) | Decides before it writes: who the screen is for, what leads, and which of five design languages it is in. Installs that language's tokens (colour, type, space, corners, motion, light and dark) and builds pages from them. |
+| [`svelte-design`](skills/svelte-design/SKILL.md) | Decides before it writes: who the screen is for, what leads, and which of five design languages it is in. Installs that language's tokens (colour, type, space, corners, motion, light and dark) and builds pages from them. In an app that uses shadcn-svelte it builds from that app's components and sets the language through its theme. |
 | [`svelte-ui-review`](skills/svelte-ui-review/SKILL.md) | Reviews an existing UI. Runs a source scan, then checks hierarchy, spacing, states and accessibility on the page, and reports each finding with its file, line and fix before it changes anything. |
 | [`svelte-motion`](skills/svelte-motion/SKILL.md) | Says when motion earns its place, how long and how far things move, and which Svelte tool fits (CSS, `transition:`, `animate:flip`, `crossfade`, `Spring`, `Tween`, view transitions), with reduced motion handled every time. |
 | [`svelte-showcase`](skills/svelte-showcase/SKILL.md) | For the pages that have to win someone over (a landing page, a hero, a pricing page). Opens the page on a field of deep colour, sets the heading at poster size, puts the product on a stage, and adds atmosphere and a few movements, within a budget so that striking does not become loud. |
@@ -99,6 +99,8 @@ It reads source only, as text, and it does not judge utility classes from a pale
 The skills work in any Svelte 5 or SvelteKit app, with plain CSS or with Tailwind. They follow the design system the app already has and set one up only when there is none.
 
 In an app that uses [Sveltier](https://sveltier.com), the UI framework these design languages come from, the skills use its components and theme packs instead of the token files.
+
+In an app that uses [shadcn-svelte](https://www.shadcn-svelte.com), the skills build from the components the app has and add the missing ones with its CLI. The token files are not installed there: each design language also comes as a file in that theme's own variables (`tokens/shadcn-svelte/`), so every component takes the colours, the type and the size of the corners of the language. An app that already has pages keeps its theme, and new pages follow it. [How that works](skills/svelte-design/references/shadcn-svelte.md).
 
 ## Does it make a difference
 
@@ -171,9 +173,38 @@ In the third round the movement won all eight votes, seven of them called slight
 
 What the judges still named on the pages built with the skills: in every round, that the section with the steps is long, with bare space between the steps; and in the last round, that in the frame taken 0.15 seconds into loading the first screen is nearly empty, with the heading half risen. So read the result narrowly: on these briefs the skill makes the movement better, by a small margin, and it does not by itself make the page better. The same limits apply as above: few briefs, each page built once by one model (Claude Sonnet), judges that are models, both sides running with the same general coding instructions.
 
+### In an app with shadcn-svelte
+
+Here both sides start from the same app: SvelteKit with shadcn-svelte set up (the style `nova`, ten components added) and no pages. So both pages are built from the same components, and the question is what the skills add on top.
+
+![A tenant's page built without and with the skills in an app that has shadcn-svelte, in light and with the system set to dark](assets/shadcn-with-without.png)
+
+The briefs, in full. *This SvelteKit app has shadcn-svelte set up, with a few of its components added. Build the stock screen of Hollis & Daughters, a plant nursery. The staff use it at the counter. It shows the plants they sell as a list (name, pot size, price, how many are in stock) with a status for each (in stock, low, sold out), lets them filter by status and search by name, record a delivery (which plant, how many arrived), and mark a plant as discontinued, which takes it off the list for good. Use made-up but realistic data for about twelve plants. Put the screen at the root route.* And, with the same first sentence: *Build the page a tenant of the Penrose Housing Co-operative sees after signing in. It shows the next rent payment (the amount, the date it is due, a button to pay now), the repairs the tenant has reported with their status (reported, scheduled, done) and the date of the visit where there is one, and a form to report a new repair (where in the flat, what is wrong, how urgent it is, whether someone will be home to let the contractor in). A tenant can also cancel a repair that has not been scheduled yet. Use made-up but realistic data. Put the page at the root route.* And a third: *Build the desk of Marlow & Finch, a small publisher, where an editor works through the manuscripts people have sent in. It lists the submissions (title, author, genre, the date it arrived, how many words) with a status for each (unread, reading, accepted, declined), lets the editor filter by status and search by title or author, open a submission to read the author's covering note and add a note of their own, accept it or decline it with a reason, and delete a submission the author has withdrawn, which removes it for good. Use made-up but realistic data for about ten submissions. Put the screen at the root route.*
+
+Four judges saw each pair without being told which page was which, and answered two questions: which is the better screen to ship, and which looks made for this business.
+
+| | Without the skills | With the skills |
+| --- | --- | --- |
+| Better screen to ship, out of 12 blind votes | 0 | 12 |
+| Looks made for this business, out of 12 blind votes | 0 | 12 |
+| The agent set up dark mode that follows the system | 0 of 3 | 3 of 3 |
+| The stylesheet has a reduced-motion rule | 0 of 3 | 3 of 3 |
+| Built from the app's components, with at most one button of its own | 3 of 3 | 3 of 3 |
+| Builds, passes `svelte-check`, no sideways scroll at 320px | 3 of 3 | 3 of 3 |
+
+On the first question ten of the twelve votes were called slight. The judges' reasons were dark mode and statuses that can be told apart at a glance, and on every brief at least one judge found the page built without the skills the tighter one, quicker to scan; on the third brief all four did. On the second question all twelve were called clear. All three pages built with the skills chose the same language, Heritage.
+
+The first two briefs were built before the last review of the text, and the third with the text in this repository. That review made the text more exact (which steps, in which order) and added one rule from the judges' notes below: an action that cannot be undone keeps its word at every width.
+
+What the judges faulted on the pages built with the skills, and it is not small. On the phone the stock screen turned "Delivery" and "Discontinue", which cannot be undone, into two small icons without words, one above the other; all four judges named it, and the page built without the skills kept the words. The tenant's page shows the emergency phone number only once "Emergency" is chosen, where the page built without the skills prints it above the form; and its form sits below a long list on the phone. The publisher's desk puts a labelled search box and a row of filters above its list, so the list starts low, gives a third of a wide screen to a panel that is empty until a submission is opened, and on the phone each of its rows runs to four or five lines.
+
+Read it narrowly. Each page was built once, by one model (Claude Sonnet), the judges are models too, and three briefs are few. The second question also leans towards any page that changes the theme. The files for shadcn-svelte were made for the style `nova` and measured on it; with another style the agent is told to say so and to look at the corners, the fields and the destructive button. Under the pointer, with these colours, a destructive button in dark and the filled button of two languages in light are at about 4 to 1, a little under what text needs. An app on Tailwind CSS 3 is not covered.
+
 ## What is checked
 
 Every Svelte example in the skills compiles on Svelte 5 in runes mode without a warning and passes the skills' own scan, and every token an example reads exists in all five token files. The text on the field colours is checked for contrast in every language, in light and in dark. The motion recipes were run in a browser: each mounts without an error, a menu closed while it opens turns round instead of jumping, and the reduced-motion rule reaches the dialog and its backdrop. The effects recipes were run in a browser too: in Chromium, Firefox and WebKit nothing is left waiting after a jump to the end of the page, and in Chromium nothing is hidden with reduced motion, without JavaScript or in print, and nothing widens the page from 320 to 3840 pixels. The scan has a test for everything it reports and for the look-alikes it must leave alone. `pnpm test` runs the checks on the text and the scan; CI runs them on every change, and runs the scan on Node 18.
+
+The files for shadcn-svelte are generated from the same specifications as the token files. The tests hold every colour in them to its token (the destructive colour is the error colour moved by up to 0.06 in lightness, so that it reads on its own tint), check every pair its components draw (text on its surface, the edge of a field, a destructive label on its own tint) for contrast in every language, in light and in dark, and check that every variable and utility the reference tells an agent to write exists in all five files. In a browser, on the style `nova`: every text of the components at rest and the focus line of every action and field, in all five languages in Chromium and in two of them in Firefox and WebKit.
 
 ## Contributing
 

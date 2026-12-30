@@ -2,6 +2,18 @@
 
 What changed for someone who uses the skills. Update with `npx skills update`.
 
+## 0.5.0
+
+### svelte-design
+
+- Apps that use shadcn-svelte. The skill recognises one by its `components.json`, builds from the components the app has, and adds a missing one with its CLI, with the steps that keep the app's own changes to a component when the CLI asks to overwrite it.
+- The token files are never installed beside such a theme: both define the same names, and a second definition would change every component. Instead each design language comes as a file in the theme's own variables, `tokens/shadcn-svelte/<language>.css`, generated from the same specifications: the colours, `--radius`, the fonts, `type-display`, `type-headline` and `type-title` for headings, the status and field colours, a solid focus line that is also seen on a filled band, and the reduced-motion rule. Space, durations and shadows keep their token names.
+- An app that already has pages keeps its theme; the reference gives the app's name for each token a rule or a recipe of the other skills reads.
+- What to do on a band filled with the primary, the field or the text colour, where the button variants are not used as they are.
+- Measured on the style `nova`. With another style the agent says so and checks three things in the browser. Tailwind CSS 3 apps are not covered.
+- A rule for every app: an action that cannot be undone keeps its word at every width, never an icon alone.
+- Tried with and without the skills on three new briefs in an app with shadcn-svelte set up: 12 of 12 blind votes on both questions, ten of the twelve on the first by a slight margin. The README has the measurements and what the judges still fault.
+
 ## 0.4.0
 
 ### svelte-effects (new)
