@@ -1,0 +1,211 @@
+/*
+ * Heritage, for an app on shadcn-svelte. Editorial and established. Ivory paper, Oxford navy and brass, ruled lines.
+ * references/shadcn-svelte.md says where each part of this file goes in the stylesheet of
+ * the app. Dark is the app's own: the class dark on <html>. Measured on the style nova.
+ */
+:root {
+	--radius: 3px;
+	--radius-full: 999px;
+	--background: oklch(0.965 0.014 85);
+	--foreground: oklch(0.25 0.04 258);
+	--card: oklch(0.985 0.009 85);
+	--card-foreground: oklch(0.25 0.04 258);
+	--popover: oklch(0.985 0.009 85);
+	--popover-foreground: oklch(0.25 0.04 258);
+	--primary: oklch(0.33 0.075 258);
+	--primary-foreground: oklch(0.97 0.012 85);
+	--secondary: oklch(0.935 0.016 85);
+	--secondary-foreground: oklch(0.25 0.04 258);
+	--muted: oklch(0.935 0.016 85);
+	--muted-foreground: oklch(0.42 0.035 258);
+	--accent: oklch(0.935 0.016 85);
+	--accent-foreground: oklch(0.25 0.04 258);
+	--destructive: oklch(0.46 0.15 25);
+	--destructive-foreground: oklch(0.985 0.005 25);
+	--border: oklch(0.84 0.02 85);
+	--border-soft: oklch(0.90 0.016 85);
+	--input: oklch(0.58 0.03 85);
+	--ring: oklch(0.33 0.075 258);
+	--sidebar: oklch(0.985 0.009 85);
+	--sidebar-foreground: oklch(0.25 0.04 258);
+	--sidebar-primary: oklch(0.33 0.075 258);
+	--sidebar-primary-foreground: oklch(0.97 0.012 85);
+	--sidebar-accent: oklch(0.935 0.016 85);
+	--sidebar-accent-foreground: oklch(0.25 0.04 258);
+	--sidebar-border: oklch(0.84 0.02 85);
+	--sidebar-ring: oklch(0.33 0.075 258);
+	--subtle-foreground: oklch(0.50 0.03 258);
+	--success: oklch(0.47 0.10 155);
+	--success-foreground: oklch(0.985 0.005 155);
+	--warning: oklch(0.50 0.12 65);
+	--warning-foreground: oklch(0.985 0.005 65);
+	--info: oklch(0.45 0.09 245);
+	--info-foreground: oklch(0.985 0.005 245);
+	--field: oklch(0.27 0.065 258);
+	--field-foreground: oklch(0.965 0.014 85);
+	--field-accent: oklch(0.80 0.10 82);
+
+	/* The rest of the language, under the names of the tokens, for a <style> block. */
+	--font-display: 'Instrument Serif', 'Times New Roman', serif;
+	--font-ui: 'Instrument Sans Variable', system-ui, sans-serif;
+	--font-data: 'IBM Plex Mono', ui-monospace, monospace;
+	--weight-display: 400;
+	--tracking-display: -0.01em;
+	--tracking-label: 0.146em;
+	--transform-label: uppercase;
+	--transform-button: none;
+	--text-md: 1rem;
+	--text-title: 1.618rem;
+	--text-headline: clamp(1.8249rem, 1.6594rem + 0.7354vw, 2.3213rem);
+	--text-display: clamp(2.618rem, 2.0788rem + 2.397vw, 4.2361rem);
+	--space-2: 0.125rem;
+	--space-3: 0.1875rem;
+	--space-5: 0.3125rem;
+	--space-8: 0.5rem;
+	--space-13: 0.8125rem;
+	--space-21: 1.3125rem;
+	--space-34: 2.125rem;
+	--space-55: 3.4375rem;
+	--space-89: 5.5625rem;
+	--space-144: 9rem;
+	--control-sm: 2.0582rem;
+	--control-md: 2.618rem;
+	--control-lg: 3.3302rem;
+	--shadow: 0 1px 0 oklch(0.4 0.03 85 / 0.08), 0 21px 34px -21px oklch(0.3 0.04 258 / 0.3);
+	--shadow-lifted: 0 1px 0 oklch(0.4 0.03 85 / 0.1), 0 34px 55px -34px oklch(0.3 0.04 258 / 0.42);
+	--duration-fast: 233ms;
+	--duration-normal: 377ms;
+	--duration-slow: 610ms;
+	--duration-slower: 987ms;
+	--ease: cubic-bezier(0.236, 0.854, 0.236, 1);
+}
+
+.dark {
+	--background: oklch(0.185 0.03 258);
+	--foreground: oklch(0.95 0.015 85);
+	--card: oklch(0.225 0.034 258);
+	--card-foreground: oklch(0.95 0.015 85);
+	--popover: oklch(0.225 0.034 258);
+	--popover-foreground: oklch(0.95 0.015 85);
+	--primary: oklch(0.80 0.10 82);
+	--primary-foreground: oklch(0.22 0.03 258);
+	--secondary: oklch(0.265 0.038 258);
+	--secondary-foreground: oklch(0.95 0.015 85);
+	--muted: oklch(0.265 0.038 258);
+	--muted-foreground: oklch(0.80 0.02 85);
+	--accent: oklch(0.265 0.038 258);
+	--accent-foreground: oklch(0.95 0.015 85);
+	--destructive: oklch(0.755 0.13 25);
+	--destructive-foreground: oklch(0.2 0.02 25);
+	--border: oklch(0.36 0.035 258);
+	--border-soft: oklch(0.30 0.034 258);
+	--input: oklch(0.58 0.035 258);
+	--ring: oklch(0.80 0.10 82);
+	--sidebar: oklch(0.225 0.034 258);
+	--sidebar-foreground: oklch(0.95 0.015 85);
+	--sidebar-primary: oklch(0.80 0.10 82);
+	--sidebar-primary-foreground: oklch(0.22 0.03 258);
+	--sidebar-accent: oklch(0.265 0.038 258);
+	--sidebar-accent-foreground: oklch(0.95 0.015 85);
+	--sidebar-border: oklch(0.36 0.035 258);
+	--sidebar-ring: oklch(0.80 0.10 82);
+	--subtle-foreground: oklch(0.68 0.02 85);
+	--success: oklch(0.78 0.11 155);
+	--success-foreground: oklch(0.2 0.02 155);
+	--warning: oklch(0.82 0.11 75);
+	--warning-foreground: oklch(0.2 0.02 75);
+	--info: oklch(0.78 0.08 240);
+	--info-foreground: oklch(0.2 0.02 240);
+	--field: oklch(0.27 0.07 258);
+	--field-foreground: oklch(0.95 0.015 85);
+	--field-accent: oklch(0.80 0.10 82);
+	--shadow: 0 1px 0 oklch(0 0 0 / 0.4), 0 21px 55px -34px oklch(0 0 0 / 0.8);
+	--shadow-lifted: 0 1px 0 oklch(0 0 0 / 0.4), 0 34px 89px -34px oklch(0 0 0 / 0.88);
+}
+
+@theme inline {
+	--font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+	--font-display: 'Instrument Serif', 'Times New Roman', serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+	--font-heading: var(--font-sans);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-border-soft: var(--border-soft);
+	--color-subtle-foreground: var(--subtle-foreground);
+	--color-success: var(--success);
+	--color-success-foreground: var(--success-foreground);
+	--color-warning: var(--warning);
+	--color-warning-foreground: var(--warning-foreground);
+	--color-info: var(--info);
+	--color-info-foreground: var(--info-foreground);
+	--color-field: var(--field);
+	--color-field-foreground: var(--field-foreground);
+	--color-field-accent: var(--field-accent);
+}
+
+/* Headings: the face, the size, the weight and the spacing of the language in one class. */
+@utility type-display {
+	font-family: var(--font-display);
+	font-size: var(--text-display);
+	font-weight: var(--weight-display);
+	line-height: 1.1278;
+	letter-spacing: var(--tracking-display);
+	text-wrap: balance;
+}
+
+@utility type-headline {
+	font-family: var(--font-display);
+	font-size: var(--text-headline);
+	font-weight: var(--weight-display);
+	line-height: 1.1278;
+	letter-spacing: var(--tracking-display);
+	text-wrap: balance;
+}
+
+@utility type-title {
+	font-family: var(--font-display);
+	font-size: var(--text-title);
+	font-weight: var(--weight-display);
+	line-height: 1.1278;
+	letter-spacing: var(--tracking-display);
+	text-wrap: balance;
+}
+
+/*
+ * Keyboard focus: a solid line, outside every layer so it holds against outline-none, in
+ * place of the soft ring of the components. Its colour is the ring colour, and on a band
+ * filled with the primary, the field or the text colour, where that could not be seen, the
+ * colour of the text there. A surface inside such a band sets it back.
+ */
+:is(button, a[href], input, textarea, select, [role='button'], [role='combobox'], [role='tab'], [role='checkbox'], [role='radio'], [role='switch'], [role='slider']):focus-visible {
+	outline: 2px solid var(--focus, var(--ring));
+	outline-offset: 2px;
+	--tw-ring-shadow: 0 0 #0000;
+}
+
+.bg-primary > * {
+	--focus: var(--primary-foreground);
+}
+
+.bg-field > * {
+	--focus: var(--field-foreground);
+}
+
+.bg-foreground > * {
+	--focus: var(--background);
+}
+
+:is(.bg-background, .bg-card, .bg-popover, .bg-muted, .bg-secondary, .bg-accent) > * {
+	--focus: var(--ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after,
+	*::backdrop {
+		animation-duration: 1ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 1ms !important;
+		scroll-behavior: auto !important;
+	}
+}

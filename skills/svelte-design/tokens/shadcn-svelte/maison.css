@@ -1,0 +1,211 @@
+/*
+ * Maison, for an app on shadcn-svelte. Couture restraint. Noir and off-white, one Bordeaux accent, square corners.
+ * references/shadcn-svelte.md says where each part of this file goes in the stylesheet of
+ * the app. Dark is the app's own: the class dark on <html>. Measured on the style nova.
+ */
+:root {
+	--radius: 0px;
+	--radius-full: 0px;
+	--background: oklch(0.975 0.004 70);
+	--foreground: oklch(0.17 0.003 70);
+	--card: oklch(0.995 0.002 70);
+	--card-foreground: oklch(0.17 0.003 70);
+	--popover: oklch(0.995 0.002 70);
+	--popover-foreground: oklch(0.17 0.003 70);
+	--primary: oklch(0.40 0.13 18);
+	--primary-foreground: oklch(0.985 0.003 70);
+	--secondary: oklch(0.95 0.005 70);
+	--secondary-foreground: oklch(0.17 0.003 70);
+	--muted: oklch(0.95 0.005 70);
+	--muted-foreground: oklch(0.40 0.004 70);
+	--accent: oklch(0.95 0.005 70);
+	--accent-foreground: oklch(0.17 0.003 70);
+	--destructive: oklch(0.465 0.17 28);
+	--destructive-foreground: oklch(0.985 0.005 28);
+	--border: oklch(0.86 0.005 70);
+	--border-soft: oklch(0.88 0.004 70);
+	--input: oklch(0.55 0.005 70);
+	--ring: oklch(0.40 0.13 18);
+	--sidebar: oklch(0.995 0.002 70);
+	--sidebar-foreground: oklch(0.17 0.003 70);
+	--sidebar-primary: oklch(0.40 0.13 18);
+	--sidebar-primary-foreground: oklch(0.985 0.003 70);
+	--sidebar-accent: oklch(0.95 0.005 70);
+	--sidebar-accent-foreground: oklch(0.17 0.003 70);
+	--sidebar-border: oklch(0.86 0.005 70);
+	--sidebar-ring: oklch(0.40 0.13 18);
+	--subtle-foreground: oklch(0.50 0.004 70);
+	--success: oklch(0.48 0.10 160);
+	--success-foreground: oklch(0.985 0.005 160);
+	--warning: oklch(0.52 0.12 70);
+	--warning-foreground: oklch(0.985 0.005 70);
+	--info: oklch(0.47 0.11 250);
+	--info-foreground: oklch(0.985 0.005 250);
+	--field: oklch(0.17 0.003 70);
+	--field-foreground: oklch(0.975 0.004 70);
+	--field-accent: oklch(0.80 0.03 70);
+
+	/* The rest of the language, under the names of the tokens, for a <style> block. */
+	--font-display: 'Cormorant Garamond Variable', Garamond, 'Times New Roman', serif;
+	--font-ui: 'Jost Variable', Futura, system-ui, sans-serif;
+	--font-data: 'DM Mono', ui-monospace, monospace;
+	--weight-display: 500;
+	--tracking-display: -0.005em;
+	--tracking-label: 0.236em;
+	--transform-label: uppercase;
+	--transform-button: uppercase;
+	--text-md: 1rem;
+	--text-title: 1.618rem;
+	--text-headline: clamp(1.8249rem, 1.6594rem + 0.7354vw, 2.3213rem);
+	--text-display: clamp(2.618rem, 2.0788rem + 2.397vw, 4.2361rem);
+	--space-2: 0.125rem;
+	--space-3: 0.1875rem;
+	--space-5: 0.3125rem;
+	--space-8: 0.5rem;
+	--space-13: 0.8125rem;
+	--space-21: 1.3125rem;
+	--space-34: 2.125rem;
+	--space-55: 3.4375rem;
+	--space-89: 5.5625rem;
+	--space-144: 9rem;
+	--control-sm: 2.0582rem;
+	--control-md: 2.618rem;
+	--control-lg: 3.3302rem;
+	--shadow: none;
+	--shadow-lifted: none;
+	--duration-fast: 233ms;
+	--duration-normal: 377ms;
+	--duration-slow: 610ms;
+	--duration-slower: 987ms;
+	--ease: cubic-bezier(0.382, 0.764, 0, 1);
+}
+
+.dark {
+	--background: oklch(0.14 0.002 70);
+	--foreground: oklch(0.96 0.004 70);
+	--card: oklch(0.18 0.003 70);
+	--card-foreground: oklch(0.96 0.004 70);
+	--popover: oklch(0.18 0.003 70);
+	--popover-foreground: oklch(0.96 0.004 70);
+	--primary: oklch(0.74 0.12 15);
+	--primary-foreground: oklch(0.16 0.02 15);
+	--secondary: oklch(0.22 0.004 70);
+	--secondary-foreground: oklch(0.96 0.004 70);
+	--muted: oklch(0.22 0.004 70);
+	--muted-foreground: oklch(0.78 0.005 70);
+	--accent: oklch(0.22 0.004 70);
+	--accent-foreground: oklch(0.96 0.004 70);
+	--destructive: oklch(0.72 0.15 30);
+	--destructive-foreground: oklch(0.2 0.02 30);
+	--border: oklch(0.30 0.004 70);
+	--border-soft: oklch(0.27 0.003 70);
+	--input: oklch(0.56 0.005 70);
+	--ring: oklch(0.74 0.12 15);
+	--sidebar: oklch(0.18 0.003 70);
+	--sidebar-foreground: oklch(0.96 0.004 70);
+	--sidebar-primary: oklch(0.74 0.12 15);
+	--sidebar-primary-foreground: oklch(0.16 0.02 15);
+	--sidebar-accent: oklch(0.22 0.004 70);
+	--sidebar-accent-foreground: oklch(0.96 0.004 70);
+	--sidebar-border: oklch(0.30 0.004 70);
+	--sidebar-ring: oklch(0.74 0.12 15);
+	--subtle-foreground: oklch(0.66 0.005 70);
+	--success: oklch(0.76 0.12 160);
+	--success-foreground: oklch(0.2 0.02 160);
+	--warning: oklch(0.80 0.12 75);
+	--warning-foreground: oklch(0.2 0.02 75);
+	--info: oklch(0.76 0.10 245);
+	--info-foreground: oklch(0.2 0.02 245);
+	--field: oklch(0.10 0.002 70);
+	--field-foreground: oklch(0.96 0.004 70);
+	--field-accent: oklch(0.80 0.03 70);
+	--shadow: none;
+	--shadow-lifted: none;
+}
+
+@theme inline {
+	--font-sans: 'Jost Variable', Futura, system-ui, sans-serif;
+	--font-display: 'Cormorant Garamond Variable', Garamond, 'Times New Roman', serif;
+	--font-mono: 'DM Mono', ui-monospace, monospace;
+	--font-heading: var(--font-sans);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-border-soft: var(--border-soft);
+	--color-subtle-foreground: var(--subtle-foreground);
+	--color-success: var(--success);
+	--color-success-foreground: var(--success-foreground);
+	--color-warning: var(--warning);
+	--color-warning-foreground: var(--warning-foreground);
+	--color-info: var(--info);
+	--color-info-foreground: var(--info-foreground);
+	--color-field: var(--field);
+	--color-field-foreground: var(--field-foreground);
+	--color-field-accent: var(--field-accent);
+}
+
+/* Headings: the face, the size, the weight and the spacing of the language in one class. */
+@utility type-display {
+	font-family: var(--font-display);
+	font-size: var(--text-display);
+	font-weight: var(--weight-display);
+	line-height: 1.1278;
+	letter-spacing: var(--tracking-display);
+	text-wrap: balance;
+}
+
+@utility type-headline {
+	font-family: var(--font-display);
+	font-size: var(--text-headline);
+	font-weight: var(--weight-display);
+	line-height: 1.1278;
+	letter-spacing: var(--tracking-display);
+	text-wrap: balance;
+}
+
+@utility type-title {
+	font-family: var(--font-display);
+	font-size: var(--text-title);
+	font-weight: var(--weight-display);
+	line-height: 1.1278;
+	letter-spacing: var(--tracking-display);
+	text-wrap: balance;
+}
+
+/*
+ * Keyboard focus: a solid line, outside every layer so it holds against outline-none, in
+ * place of the soft ring of the components. Its colour is the ring colour, and on a band
+ * filled with the primary, the field or the text colour, where that could not be seen, the
+ * colour of the text there. A surface inside such a band sets it back.
+ */
+:is(button, a[href], input, textarea, select, [role='button'], [role='combobox'], [role='tab'], [role='checkbox'], [role='radio'], [role='switch'], [role='slider']):focus-visible {
+	outline: 2px solid var(--focus, var(--ring));
+	outline-offset: 2px;
+	--tw-ring-shadow: 0 0 #0000;
+}
+
+.bg-primary > * {
+	--focus: var(--primary-foreground);
+}
+
+.bg-field > * {
+	--focus: var(--field-foreground);
+}
+
+.bg-foreground > * {
+	--focus: var(--background);
+}
+
+:is(.bg-background, .bg-card, .bg-popover, .bg-muted, .bg-secondary, .bg-accent) > * {
+	--focus: var(--ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after,
+	*::backdrop {
+		animation-duration: 1ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 1ms !important;
+		scroll-behavior: auto !important;
+	}
+}

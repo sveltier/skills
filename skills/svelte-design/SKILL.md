@@ -17,10 +17,11 @@ Change what was asked for. Asked for one page in an app that has others, build t
 Before any design decision, find out what the app already has.
 
 - `@sveltier/ui` in `package.json`: the app has a design system. Use its components and the `--sv-*` variables of its theme pack, and follow `node_modules/@sveltier/ui/skills/sveltier/SKILL.md` and the app's `DESIGN.md`. Skip step 3; the rules of step 4 still apply.
-- Another component library, or a file of CSS variables: that is the system. Follow it and extend it, and never add a second set of tokens beside it. Skip step 3, and question 3 of step 2 is answered: the language is the app's own. The rules of step 4 still apply, but the names are the app's. Where a rule below says `--color-primary` or `--space-21`, use the app's variable for the same job; a variable the app does not define gives no colour and no size, and no error. If the app has no variable for a job (a muted text colour, a raised surface), add one to its file, named the way its others are.
-- Tailwind: read `references/tailwind.md` before anything else. It says when to follow the app's theme and when the tokens become the theme.
+- shadcn-svelte (a `components.json` at the root): read `references/shadcn-svelte.md` before anything else, and not the Tailwind file. Its components and its variables are the system: skip step 3, since the tokens are never installed beside them, and a language is set through its own variables. The rules of step 4 still apply, with its names.
+- Another component library (not shadcn-svelte), or a file of CSS variables: that is the system. Follow it and extend it, and never add a second set of tokens beside it. Skip step 3, and question 3 of step 2 is answered: the language is the app's own. The rules of step 4 still apply, but the names are the app's. Where a rule below says `--color-primary` or `--space-21`, use the app's variable for the same job; a variable the app does not define gives no colour and no size, and no error. If the app has no variable for a job (a muted text colour, a raised surface), add one to its file, named the way its others are.
+- Tailwind without it: read `references/tailwind.md` before anything else. It says when to follow the app's theme and when the tokens become the theme.
 - Open two or three existing pages. Whatever they agree on (a page width, a way to title a section, a button style) is a convention: keep it.
-- Nothing at all, or only the styles a project template came with: set the system up now, with steps 2 and 3.
+- None of these, or only the styles a project template came with: set the system up now, with steps 2 and 3.
 
 ## 2. Decide before you write
 
@@ -170,6 +171,7 @@ Every interactive element has all of these before it is done:
 
 - Hover, pressed (`:active`), keyboard focus (`:focus-visible`, a 2px outline in `--color-primary` with an offset) and disabled.
 - A height from the tokens: `--control-md`, or `--control-sm` in a dense table or toolbar. On a touch screen (`@media (pointer: coarse)`) the area that takes the tap is at least 44px each way.
+- An action that cannot be undone keeps its word at every width: never an icon alone.
 - Selected, where it can be: a different surface and a border in `--color-primary`, unmistakable in light and in dark. A faint tint alone disappears in dark.
 - A look that says it can be chosen before the pointer is on it. A row or a card that opens something has a border or a surface of its own, or ends in a chevron or a button; hover alone does not show on a touch screen.
 
