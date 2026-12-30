@@ -57,7 +57,7 @@ const examples = markdownFiles(SKILLS_DIR).flatMap((file) =>
 );
 
 test('there are skills to check', () => {
-	assert.deepEqual(skills.sort(), ['svelte-design', 'svelte-motion', 'svelte-showcase', 'svelte-ui-review']);
+	assert.deepEqual(skills.sort(), ['svelte-design', 'svelte-effects', 'svelte-motion', 'svelte-showcase', 'svelte-ui-review']);
 });
 
 for (const skill of skills) {

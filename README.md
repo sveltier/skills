@@ -14,7 +14,7 @@ One page, built once from the tokens, in each of the five design languages.
 npx skills add sveltier/skills
 ```
 
-That installs the four skills into the project for the agent you use (Claude Code, Codex, Cursor, OpenCode and others). To install one:
+That installs the five skills into the project for the agent you use (Claude Code, Codex, Cursor, OpenCode and others). To install one:
 
 ```sh
 npx skills add sveltier/skills --skill svelte-design
@@ -22,7 +22,7 @@ npx skills add sveltier/skills --skill svelte-design
 
 The files are copied into the project, in the skills folder of your agent (`.claude/skills` for Claude Code, `.agents/skills` for most others), and the installed commit is recorded in `skills-lock.json`. `npx skills update` fetches a newer version and `npx skills remove` takes them out again. Or copy a folder from [`skills/`](skills) into your agent's skills directory by hand. Each skill is plain Markdown plus a few files; nothing runs on install.
 
-They need Svelte 5; the motion recipes need Svelte 5.20 or later and the showcase recipes 5.29 or later. The Tailwind notes are for Tailwind CSS 4. The scan needs Node 18 or later and nothing else.
+They need Svelte 5; the motion recipes need Svelte 5.20 or later, and the showcase and effects recipes 5.29 or later. The Tailwind notes are for Tailwind CSS 4. The scan needs Node 18 or later and nothing else.
 
 ## The skills
 
@@ -32,6 +32,7 @@ They need Svelte 5; the motion recipes need Svelte 5.20 or later and the showcas
 | [`svelte-ui-review`](skills/svelte-ui-review/SKILL.md) | Reviews an existing UI. Runs a source scan, then checks hierarchy, spacing, states and accessibility on the page, and reports each finding with its file, line and fix before it changes anything. |
 | [`svelte-motion`](skills/svelte-motion/SKILL.md) | Says when motion earns its place, how long and how far things move, and which Svelte tool fits (CSS, `transition:`, `animate:flip`, `crossfade`, `Spring`, `Tween`, view transitions), with reduced motion handled every time. |
 | [`svelte-showcase`](skills/svelte-showcase/SKILL.md) | For the pages that have to win someone over (a landing page, a hero, a pricing page). Opens the page on a field of deep colour, sets the heading at poster size, puts the product on a stage, and adds atmosphere and a few movements, within a budget so that striking does not become loud. |
+| [`svelte-effects`](skills/svelte-effects/SKILL.md) | Effects for those same pages: steps that scroll beside a picture that stays and changes, a heading whose words rise in, figures that count up, a line that draws itself, a stage and a button that answer the pointer. One effect leads and is seen. At most three kinds to a page, each entrance plays once, with reduced motion the page is simply there, and without JavaScript nothing is hidden. |
 
 Then ask for what you want:
 
@@ -42,6 +43,8 @@ Then ask for what you want:
 > The menu and the dialog feel abrupt. Use svelte-motion.
 
 > Build the landing page, and make it one people remember. Use svelte-showcase.
+
+> The landing page feels static. Add a few effects with svelte-effects.
 
 ## Five design languages
 
@@ -139,9 +142,38 @@ After that round a review of the recipes found bugs: the stage did not hang over
 
 The same limits apply, and more strongly: two briefs, each page built once by one model (Claude Sonnet), four judges that are models, and both sides running with the same general coding instructions. The judges also named what the skill's pages still get wrong: small text inside the product view, and a hotel page with no picture of a room.
 
+### The effects skill
+
+`svelte-effects` was tried on briefs that ask for effects themselves (each ends with *The page should feel alive: add scroll and hover effects*), so the page built without the skills adds effects too. The judges answered two questions: which page moves better while it loads and scrolls, judged from twelve frames of each page in motion, and which is the better page to ship.
+
+![Three frames of one page built with the skills: the picture beside the steps changes as each step reaches the middle of the screen](assets/effects-steps.png)
+
+The briefs of the last round, in full: *Build the page that launches the new season of Aldwin Hall, a concert hall in a mid-sized city. The page should say what the season is, show how subscribing works in three steps (choose your concerts, pick your seats, tickets come by post or to your phone), give three figures about the season (42 concerts, 1,180 seats, 9 first performances), show the three subscriptions with their price (four concerts £96, eight concerts £176, the whole season £640), and let a visitor ask for the season brochure with an email address. The page should feel alive: add scroll and hover effects.* And: *Build the landing page for Bramble, an app parents use to order their children's school lunches. On Sunday a parent chooses the meals for the week, each morning the school kitchen cooks exactly what was ordered, and at lunchtime the child collects it at the hatch. The page should say what the app does, show how a week goes in three steps, give three figures about its use (310 schools, 48,000 lunches a week, 2 minutes on a Sunday), say that it is free for parents and that the school pays £1 a pupil each term, and let a parent ask for Bramble at their school with an email address. The page should feel alive: add scroll and hover effects.*
+
+Three rounds, two new briefs each, eight blind votes on each question:
+
+| Votes for the page built with the skills | Moves better | Better page to ship |
+| --- | --- | --- |
+| First round | 8 of 8 | 4 of 8 |
+| Second round | 2 of 8 | 0 of 8 |
+| Third round, the text in this repository | 8 of 8 | 4 of 8 |
+
+The second round was lost, and the reasons were the same from every judge. The pages built with the skills were too quiet: sections rising and figures counting, beside small pale cards. One page built without the skills pinned a picture that went from day to night beside its steps, and won clearly. That went into the text: one effect leads the page and is seen, sections that fade up are not counted as an effect, the picture beside the steps fills its frame and changes with them, and small figures no longer count up.
+
+In the third round the movement won all eight votes, seven of them called slight and one clear. The judges' reason was the picture that changes with the steps; the pages built without the skills were described as fades and count-ups, and their counters were caught on false values half way (35 concerts on the way to 42). The second question split by page, as it did in the first round: the concert hall won 4 of 4, the lunches app lost 4 of 4 to a bolder page with a picker to try, and seven of those eight votes were called slight.
+
+| Third round | Without the skills | With the skills |
+| --- | --- | --- |
+| Pages that follow the system into dark mode | 0 of 2 | 2 of 2 |
+| Findings of the scan | 53 and 46 | 0 |
+| Builds, passes `svelte-check`, no sideways scroll at 320px | 2 of 2 | 2 of 2 |
+| Nothing left hidden at the end, with reduced motion, or without JavaScript | 2 of 2 | 2 of 2 |
+
+What the judges still named on the pages built with the skills: in every round, that the section with the steps is long, with bare space between the steps; and in the last round, that in the frame taken 0.15 seconds into loading the first screen is nearly empty, with the heading half risen. So read the result narrowly: on these briefs the skill makes the movement better, by a small margin, and it does not by itself make the page better. The same limits apply as above: few briefs, each page built once by one model (Claude Sonnet), judges that are models, both sides running with the same general coding instructions.
+
 ## What is checked
 
-Every Svelte example in the skills compiles on Svelte 5 in runes mode without a warning and passes the skills' own scan, and every token an example reads exists in all five token files. The text on the field colours is checked for contrast in every language, in light and in dark. The motion recipes were run in a browser: each mounts without an error, a menu closed while it opens turns round instead of jumping, and the reduced-motion rule reaches the dialog and its backdrop. The scan has a test for everything it reports and for the look-alikes it must leave alone. `pnpm test` runs the checks on the text and the scan; CI runs them on every change, and runs the scan on Node 18.
+Every Svelte example in the skills compiles on Svelte 5 in runes mode without a warning and passes the skills' own scan, and every token an example reads exists in all five token files. The text on the field colours is checked for contrast in every language, in light and in dark. The motion recipes were run in a browser: each mounts without an error, a menu closed while it opens turns round instead of jumping, and the reduced-motion rule reaches the dialog and its backdrop. The effects recipes were run in a browser too: in Chromium, Firefox and WebKit nothing is left waiting after a jump to the end of the page, and in Chromium nothing is hidden with reduced motion, without JavaScript or in print, and nothing widens the page from 320 to 3840 pixels. The scan has a test for everything it reports and for the look-alikes it must leave alone. `pnpm test` runs the checks on the text and the scan; CI runs them on every change, and runs the scan on Node 18.
 
 ## Contributing
 
